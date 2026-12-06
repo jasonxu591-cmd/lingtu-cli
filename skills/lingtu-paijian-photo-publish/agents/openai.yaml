@@ -1,0 +1,3 @@
+interface:
+  display_name: "灵途拍剪图文发布"
+  short_description: "读取已生成的编号图文和现有文案，批量发布为灵途拍剪领取计划"

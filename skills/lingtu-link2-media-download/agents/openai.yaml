@@ -1,0 +1,4 @@
+interface:
+  display_name: "全平台媒体内容下载 by 灵途 AI 导航"
+  short_description: "查询并翻页获取 TikTok 主页作品，或解析公开社媒链接并下载视频和图文。"
+  default_prompt: "使用 $lingtu-link2-media-download 下载我提供的公开社媒作品，并返回保存路径。"

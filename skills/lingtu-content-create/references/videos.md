@@ -1,0 +1,42 @@
+# 视频创作：灵途创作
+
+来源 create / https://create.ailingtu.cn。协议依据 [视频生成指南](https://create.ailingtu.cn/docs/video-generation.md) 与 [OpenAPI](https://create.ailingtu.cn/docs/openapi.json)。视频生成用 inspiration videos。
+
+```sh
+lingtu inspiration videos models --json
+lingtu workspace current --json
+lingtu inspiration images upload /absolute/product.jpg --json
+lingtu inspiration videos upload /absolute/motion.mp4 --kind video --json
+lingtu inspiration videos upload /absolute/voice.mp3 --kind audio --json
+lingtu inspiration videos prepare --request-file /absolute/work/video.json --request-id '<持久化UUID>' --max-credits '<内部算力上限>' --json
+lingtu inspiration videos submit --request-file /absolute/work/video.json --request-id '<同一UUID>' --max-credits '<同一上限>' --json
+lingtu inspiration tasks wait '<ref>' --timeout 30m --json
+lingtu inspiration tasks download '<ref>' --directory /absolute/work/results --json
+```
+
+先检查 schema inspiration videos，当前版本没有命令则按升级流程处理；未发布时说明限制，不回退其他来源。models 返回 videos 目录，按 model、ratios、resolutions、inputTypes、时长及计价选择，默认一个视频，不固定旧来源模型或 480x854。用户选择优先；无适用规格或价格缺失时停止，不猜价格。内部按模型目录单价、时长及计价条件填写 maxCredits（正数且最多一位小数）；不询问预算或确认报价，用户主动指定的上限仍须遵守。正式价格与会员折扣由服务端校验，提交时预占、完成按实际费用结算并释放差额。视频不调用未公开的独立报价/预览接口。
+
+提交前保存 UUID、完整 input 和 maxCredits；prepare 仅本地建档，不上传、不联网、不扣费。prepare 后也可用 inspiration tasks submit <ref> --kind video --request-file <原input文件> --max-credits <原上限>。提交只发送一次 POST，超时、断连或结果未知时保留原 ref，用 tasks get/wait 恢复，不能换 UUID、模型或来源重提。
+
+video.json 示例（占位值必须换为目录支持的值）：
+
+```json
+{
+  "model": "目录模型",
+  "prompt": "商品身份、场景、动作、运镜与声音要求",
+  "resolution": "目录分辨率",
+  "ratio": "9:16",
+  "duration": 10,
+  "audio": true,
+  "mediaIds": ["本工作区图片上传返回的id"],
+  "referenceImages": true,
+  "referenceVideoFileIds": [],
+  "referenceAudioFileIds": []
+}
+```
+
+首尾帧最多两张图；图片参考模式设置 referenceImages=true，最多八张且遵守模型目录限制。视频/音频参考各最多三个，上传上限分别 100MB/15MB；各类参考总时长不超过15秒，参考视频加生成时长不超过30秒。duration 为正整数秒；只有目录明确支持自动时长时才传 -1。素材必须来自相同 create 工作区；上传前确认用途，不上传明确私密素材，不将 lingtuai fileId 或私有产品图片 URL 冒充 mediaIds。提示词标号与素材顺序一致。参考图不要求额外优化生成。
+
+填写算力上限时需计入参考素材。含参考音频时，按所选分辨率的目录秒价额外预占 15 秒算力。收到 `VIDEO_BUDGET_INSUFFICIENT` 时，读取 CLI JSON 的 `required_max_credits`。该次请求未预占或发起生成。仅在已授权预算允许时，使用原 UUID 和原 input，调整 `--max-credits` 后显式提交。
+
+每15秒查询原任务。pending、outcome_unknown、待对账停止轮询并保留原引用；本地超时或中断不取消服务端任务。只有 completed 且 billingState=captured 才读取 result.videoUrl 和 chargedCredits，下载到提前创建的目录；CLI 使用无业务凭据的安全下载，不覆盖原文件。临时链接须在任务创建后24小时内下载，失败先查原任务更新链接，不重新生成。不使用封面作为视频交付，不承诺取消。

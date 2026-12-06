@@ -1,0 +1,4 @@
+interface:
+  display_name: "灵途商品参考图整理"
+  short_description: "按商品、角度和页面用途整理参考图库，维护素材补充与事实纠正"
+  default_prompt: "请用 $lingtu-product-references 整理这个商品的参考图库，给出每类页面可用的图和仍缺的角度。"

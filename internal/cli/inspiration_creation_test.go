@@ -1,0 +1,218 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/ailingtu/lingtu-cli/internal/config"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestCreationDirectSubmitReadAndValidation(t *testing.T) {
+	id := "11111111-1111-4111-8111-111111111111"
+	_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"id":%q,"kind":"tiktok","state":"processing","billingState":"held","priceCredits":"10.0","result":null}`, id)
+	})
+	code, result, _, stderr := createInvoke(t, "inspiration", "extract", "submit", "https://www.tiktok.com/@fixture/photo/123", "--request-id", id, "--json")
+	if code != 0 {
+		t.Fatal(code, stderr)
+	}
+	data := result["data"].(map[string]any)
+	ref := data["ref"].(string)
+	if code, _, _, err := createInvoke(t, "inspiration", "tasks", "get", ref, "--json"); code != 0 {
+		t.Fatal(code, err)
+	}
+	got := calls()
+	if len(got) != 3 || got[1].Body["kind"] != "tiktok" || got[1].Body["requestId"] != id || got[1].Body["maxCredits"] != "10.0" || got[1].Path != "/api/agent/creation/tasks" || got[2].Method != "GET" {
+		t.Fatal(got)
+	}
+	for _, call := range got {
+		if !strings.HasPrefix(call.Auth, "Bearer ltak_") {
+			t.Fatal("central key not used")
+		}
+	}
+	if code, _, _, _ := createInvoke(t, "inspiration", "extract", "submit", "https://tiktok.com.evil.test/a", "--json"); code != 2 {
+		t.Fatal("bad url accepted", code)
+	}
+	if code, _, _, _ := createInvoke(t, "inspiration", "extract", "submit", "https://tiktok.com/@fixture/photo/123", "--max-credits", "0", "--json"); code != 2 {
+		t.Fatal("zero budget accepted", code)
+	}
+	if len(calls()) != 3 {
+		t.Fatal("invalid request reached backend")
+	}
+}
+func TestCreationTimeoutPreservesRefWithoutReplay(t *testing.T) {
+	id := "11111111-1111-4111-8111-111111111111"
+	_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(503)
+		fmt.Fprint(w, `{"error":"not configured"}`)
+	})
+	code, _, _, stderr := createInvoke(t, "inspiration", "extract", "submit", "https://tiktok.com/@fixture/photo/123", "--request-id", id, "--json")
+	if code == 0 || !strings.Contains(stderr, `"ref":"lt1_`) || !strings.Contains(stderr, id) {
+		t.Fatal(code, stderr)
+	}
+	if len(calls()) != 2 {
+		t.Fatal("request replayed")
+	}
+}
+func TestCreationImageSubmitUsesRequestFileAndStandaloneReferenceExport(t *testing.T) {
+	id := "11111111-1111-4111-8111-111111111111"
+	_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"id":%q,"kind":"image","state":"processing","priceCredits":"30.0","billingState":"held"}`, id)
+	})
+	file := filepath.Join(t.TempDir(), "input.json")
+	request := map[string]any{"model": "fixture", "prompt": "original product", "size": "1:1", "resolution": "1K", "quality": "flare", "n": 1}
+	body, _ := json.Marshal(request)
+	if err := os.WriteFile(file, body, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, _, err := createInvoke(t, "inspiration", "images", "submit", "--request-file", file, "--request-id", id, "--json"); code != 0 {
+		t.Fatal(code, err)
+	}
+	got := calls()
+	if len(got) != 2 || got[1].Body["maxCredits"] != "30.0" || got[1].Path != "/api/agent/creation/tasks" || got[1].Body["kind"] != "image" || got[1].Body["input"].(map[string]any)["prompt"] != "original product" {
+		t.Fatal(got)
+	}
+	target := filepath.Join(t.TempDir(), "skills")
+	if code, _, _, err := createInvoke(t, "skills", "export", "--directory", target, "--json"); code != 0 {
+		t.Fatal(code, err)
+	}
+	if _, err := os.Stat(filepath.Join(target, "lingtu-content-inspiration", "references", "creation.md")); err != nil {
+		t.Fatal("creation guide missing from embedded skill", err)
+	}
+}
+
+func TestCreationPrepareIsLocalAndSubmitUsesOriginalInput(t *testing.T) {
+	id := "11111111-1111-4111-8111-111111111111"
+	_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"id":%q,"kind":"image","state":"processing","priceCredits":"60.0","billingState":"held"}`, id)
+	})
+	file := filepath.Join(t.TempDir(), "input.json")
+	if err := os.WriteFile(file, []byte(`{"model":"fixture","prompt":"two images","n":2}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	code, result, _, stderr := createInvoke(t, "inspiration", "images", "prepare", "--request-file", file, "--request-id", id, "--json")
+	if code != 0 {
+		t.Fatal(code, stderr)
+	}
+	data := result["data"].(map[string]any)
+	if len(calls()) != 0 || data["maxCredits"] != "60" || data["requestId"] != id {
+		t.Fatal(data, calls())
+	}
+	ref := data["ref"].(string)
+	if code, _, _, stderr = createInvoke(t, "inspiration", "tasks", "submit", ref, "--kind", "image", "--request-file", file, "--max-credits", "60", "--json"); code != 0 {
+		t.Fatal(code, stderr)
+	}
+	got := calls()
+	if len(got) != 2 || got[1].Path != "/api/agent/creation/tasks" || got[1].Body["requestId"] != id || got[1].Body["maxCredits"] != "60.0" || got[1].Body["input"].(map[string]any)["prompt"] != "two images" {
+		t.Fatal(got)
+	}
+}
+
+func creationSetup(t *testing.T, handler http.HandlerFunc) (string, func() []ideaCall) {
+	t.Helper()
+	origin, calls := ideaSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/agent/creation/preview" {
+			var b struct {
+				Kind  string `json:"kind"`
+				Input struct {
+					N int `json:"n"`
+				} `json:"input"`
+			}
+			json.NewDecoder(r.Body).Decode(&b)
+			price := "10.0"
+			if b.Kind == "image" {
+				price = fmt.Sprintf("%d.0", 30*max(1, b.Input.N))
+			}
+			fmt.Fprintf(w, `{"organizationId":"org-a","organizationName":"公司团队","availableCredits":"900.0","estimatedCredits":%q}`, price)
+			return
+		}
+		handler(w, r)
+	})
+	cfg, _ := config.Load()
+	s := cfg.Environments["testing"]["create"]
+	s.Organization = "org-a"
+	cfg.Environments["testing"]["create"] = s
+	if err := config.Save(cfg); err != nil {
+		t.Fatal(err)
+	}
+	return origin, calls
+}
+
+func TestMultiPlatformExtractionPreservesSignedURLAndBudget(t *testing.T) {
+	id := "11111111-1111-4111-8111-111111111111"
+	source := "https://www.xiaohongshu.com/explore/abc?xsec_token=a%2Bb&xsec_source=pc_share"
+	_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"id":%q,"kind":"tiktok","state":"processing","billingState":"held","priceCredits":"10.0"}`, id)
+	})
+	code, _, _, stderr := createInvoke(t, "inspiration", "extract", "submit", source, "--request-id", id, "--json")
+	if code != 0 {
+		t.Fatal(code, stderr)
+	}
+	got := calls()
+	if len(got) != 2 || got[1].Body["kind"] != "tiktok" || got[1].Body["maxCredits"] != "10.0" || got[1].Body["input"].(map[string]any)["url"] != source {
+		t.Fatal(got)
+	}
+	code, _, _, _ = createInvoke(t, "inspiration", "extract", "submit", source, "--max-credits", "9", "--json")
+	if code == 0 || len(calls()) != 3 {
+		t.Fatal("budget cap not enforced before paid submission", code, calls())
+	}
+}
+
+// Match extraction's object-array contract, rather than image generation's string array.
+func TestExtractionObjectImagesAndCaptionSurviveSubmitGetAndDownload(t *testing.T) {
+	const id = "11111111-1111-4111-8111-111111111111"
+	const body = "那天我只是拍下了窗边的一束光。\n后来才明白，陪伴藏在这些微小的日常里。"
+	for _, count := range []int{1, 2} {
+		t.Run(fmt.Sprint(count), func(t *testing.T) {
+			images := make([]map[string]any, count)
+			for i := range images {
+				images[i] = map[string]any{"id": fmt.Sprint("media-", i), "url": fmt.Sprintf("https://cdn.example/%d.jpg", i), "width": 1080, "height": 1440}
+			}
+			result := map[string]any{"images": images, "imageCount": count, "title": "窗边的光", "body": body, "coverOnly": false, "videoUrl": nil, "originalAuthor": "fixture", "imageSource": "stored", "imagesMayExpire": false}
+			_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+				json.NewEncoder(w).Encode(map[string]any{"id": id, "kind": "tiktok", "state": "completed", "billingState": "captured", "priceCredits": "10.0", "chargedCredits": "10.0", "result": result})
+			})
+			code, response, _, stderr := createInvoke(t, "inspiration", "extract", "submit", "https://www.xiaohongshu.com/explore/fixture", "--request-id", id, "--json")
+			if code != 0 {
+				t.Fatal(code, stderr)
+			}
+			data := response["data"].(map[string]any)
+			ref := data["ref"].(string)
+			check := func(task map[string]any) {
+				t.Helper()
+				got := task["result"].(map[string]any)
+				if got["body"] != body || got["title"] != "窗边的光" || got["imageCount"] != float64(count) || task["chargedCredits"] != "10.0" {
+					t.Fatalf("lost content/billing: %+v", task)
+				}
+				items := got["images"].([]any)
+				if len(items) != count || items[0].(map[string]any)["id"] != "media-0" {
+					t.Fatal(items)
+				}
+			}
+			check(data["task"].(map[string]any))
+			code, response, _, stderr = createInvoke(t, "inspiration", "tasks", "get", ref, "--json")
+			if code != 0 {
+				t.Fatal(code, stderr)
+			}
+			check(response["data"].(map[string]any)["task"].(map[string]any))
+			// A pre-existing target stops before any media network request. This proves
+			// download decoded the object URLs and reached the existing no-overwrite guard.
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, id+"-01.img"), []byte("existing"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			code, _, _, stderr = createInvoke(t, "inspiration", "tasks", "download", ref, "--directory", dir, "--json")
+			if code == 0 || !strings.Contains(stderr, `"type":"conflict"`) || !strings.Contains(stderr, "目标文件已存在") || !strings.Contains(stderr, "窗边的光") {
+				t.Fatal(code, stderr)
+			}
+			got := calls()
+			if len(got) != 4 || got[2].Method != "GET" || got[3].Method != "GET" {
+				t.Fatal("unexpected replay", got)
+			}
+		})
+	}
+}
