@@ -65,7 +65,7 @@ lingtu content material download --url "$MEDIA_URL" --output "$PWD/work.mp4"
 
 ## 安装
 
-下载官方签名安装包请访问 [官网安装指南](https://login.lingtuzaowu.com/cli#install-guide)，按操作系统与 CPU 选包，核对版本与 SHA-256 后解压。支持 macOS ARM64/Intel、Linux ARM64/x64、Windows ARM64/x64。
+下载官方签名安装包请访问 [官网安装指南](https://lingtuzaowu.com/cli#install-guide)，按操作系统与 CPU 选包，核对版本与 SHA-256 后解压。支持 macOS ARM64/Intel、Linux ARM64/x64、Windows ARM64/x64。
 
 解压后可直接运行，也可安装到用户目录并同步 Agent Skills：
 
