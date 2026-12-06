@@ -2,7 +2,7 @@ package audio
 
 import (
 	"context"
-	api "github.com/ailingtu/lingtu-cli/internal/systems/audio"
+	api "github.com/jasonxu591-cmd/lingtu-cli/internal/systems/audio"
 	"os"
 	"path/filepath"
 	"strings"

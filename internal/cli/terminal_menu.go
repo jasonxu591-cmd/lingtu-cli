@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 	"golang.org/x/term"
 )
 

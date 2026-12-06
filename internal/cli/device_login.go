@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/credentials"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/credentials"
 )
 
 var deviceUserCode = regexp.MustCompile(`^[A-Z2-9]{4}-[A-Z2-9]{4}$`)

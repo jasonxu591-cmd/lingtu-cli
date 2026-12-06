@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	local "github.com/ailingtu/lingtu-cli/internal/audio"
-	api "github.com/ailingtu/lingtu-cli/internal/systems/audio"
+	local "github.com/jasonxu591-cmd/lingtu-cli/internal/audio"
+	api "github.com/jasonxu591-cmd/lingtu-cli/internal/systems/audio"
 )
 
 const cloneUploadID = "11111111-1111-4111-8111-111111111111"

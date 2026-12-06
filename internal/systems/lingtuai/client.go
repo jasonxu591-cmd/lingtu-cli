@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/tasks"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/tasks"
 )
 
 type Client struct {

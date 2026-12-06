@@ -10,7 +10,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 )
 
 type System struct {

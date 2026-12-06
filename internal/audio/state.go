@@ -11,9 +11,9 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"github.com/ailingtu/lingtu-cli/internal/config"
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	api "github.com/ailingtu/lingtu-cli/internal/systems/audio"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	api "github.com/jasonxu591-cmd/lingtu-cli/internal/systems/audio"
 )
 
 type Operation struct {

@@ -3,9 +3,9 @@ package cli
 import (
 	"strconv"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/systems/lingtuai"
-	"github.com/ailingtu/lingtu-cli/internal/tasks"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/lingtuai"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/tasks"
 	"github.com/spf13/cobra"
 )
 

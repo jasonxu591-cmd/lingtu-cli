@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/ailingtu/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
 )
 
 func TestPaijianAuthAndPublishCommands(t *testing.T) {

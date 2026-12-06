@@ -3,10 +3,10 @@ package cli
 import (
 	"time"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/download"
-	"github.com/ailingtu/lingtu-cli/internal/systems/lingtuai"
-	"github.com/ailingtu/lingtu-cli/internal/systems/link2"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/download"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/lingtuai"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/link2"
 	"github.com/spf13/cobra"
 )
 

@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 )
 
 // PhotoMaterial preserves source metadata and the ordered image URLs.

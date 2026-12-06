@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 )
 
 func (c *Client) Characters(ctx context.Context, id string) (json.RawMessage, error) {

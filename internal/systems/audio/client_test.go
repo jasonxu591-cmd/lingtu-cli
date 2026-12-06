@@ -3,7 +3,7 @@ package audio
 import (
 	"context"
 	"fmt"
-	"github.com/ailingtu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 	"net/http"
 	"net/http/httptest"
 	"strings"

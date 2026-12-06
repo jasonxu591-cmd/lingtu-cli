@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	api "github.com/ailingtu/lingtu-cli/internal/systems/audio"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	api "github.com/jasonxu591-cmd/lingtu-cli/internal/systems/audio"
 )
 
 func Prepare(ctx context.Context, o *Operation, source string) error {

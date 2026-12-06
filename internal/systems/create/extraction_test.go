@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 )
 
 func TestExtractionURLPlatformsAndBoundaries(t *testing.T) {

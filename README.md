@@ -1,8 +1,8 @@
-# 灵图 CLI
+# 灵途 CLI
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-首个公开源码版本 `v0.1.0-preview.49-public.1` 基于官网已签名分发的 `v0.1.0-preview.49`。命令名为 `lingtu`。
+公开源码版本 `v0.1.0-preview.49-public.2` 基于官网已签名分发的 `v0.1.0-preview.49`。命令名为 `lingtu`。
 
 ## 终端主菜单
 
@@ -300,7 +300,7 @@ HTTP 请求出错时，终端会显示可公开的原因及可用的 HTTP 状态
 
 ## 本地开发与验证
 
-需要 Go 1.24+，完整 Python 回归还需 Python 3.9+。使用 `git clone https://github.com/ailingtu/lingtu-cli.git` 获取源码，在项目根目录执行：
+需要 Go 1.24+，完整 Python 回归还需 Python 3.9+。使用 `git clone https://github.com/jasonxu591-cmd/lingtu-cli.git` 获取源码，在项目根目录执行：
 
 ```sh
 make build

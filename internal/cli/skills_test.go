@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	assets "github.com/ailingtu/lingtu-cli"
+	assets "github.com/jasonxu591-cmd/lingtu-cli"
 )
 
 func TestExportSkillsAreStandaloneAndNeverOverwrite(t *testing.T) {

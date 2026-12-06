@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ailingtu/lingtu-cli/internal/distribution"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/distribution"
 )
 
 const MaxArchive int64 = 128 << 20

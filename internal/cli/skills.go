@@ -5,9 +5,9 @@ import (
 	"os"
 	"path/filepath"
 
-	assets "github.com/ailingtu/lingtu-cli"
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/maintenance"
+	assets "github.com/jasonxu591-cmd/lingtu-cli"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/maintenance"
 	"github.com/spf13/cobra"
 )
 

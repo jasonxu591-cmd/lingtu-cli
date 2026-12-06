@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/credentials"
-	audioapi "github.com/ailingtu/lingtu-cli/internal/systems/audio"
-	"github.com/ailingtu/lingtu-cli/internal/systems/lingtuai"
-	"github.com/ailingtu/lingtu-cli/internal/systems/link2"
-	"github.com/ailingtu/lingtu-cli/internal/systems/paijian"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/credentials"
+	audioapi "github.com/jasonxu591-cmd/lingtu-cli/internal/systems/audio"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/lingtuai"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/link2"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/paijian"
 	"github.com/spf13/cobra"
 )
 

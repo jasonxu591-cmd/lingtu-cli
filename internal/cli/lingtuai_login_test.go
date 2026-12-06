@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ailingtu/lingtu-cli/internal/config"
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/credentials"
-	"github.com/ailingtu/lingtu-cli/internal/systems/lingtuai"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/credentials"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/lingtuai"
 	"github.com/zalando/go-keyring"
 )
 

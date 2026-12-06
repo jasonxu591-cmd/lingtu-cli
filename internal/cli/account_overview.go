@@ -8,10 +8,10 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	audioapi "github.com/ailingtu/lingtu-cli/internal/systems/audio"
-	"github.com/ailingtu/lingtu-cli/internal/systems/lingtuai"
-	"github.com/ailingtu/lingtu-cli/internal/systems/link2"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	audioapi "github.com/jasonxu591-cmd/lingtu-cli/internal/systems/audio"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/lingtuai"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/link2"
 )
 
 type productOverview struct {

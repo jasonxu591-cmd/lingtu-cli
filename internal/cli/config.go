@@ -3,9 +3,9 @@ package cli
 import (
 	"strings"
 
-	"github.com/ailingtu/lingtu-cli/internal/config"
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/tasks"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/tasks"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )

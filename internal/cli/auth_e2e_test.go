@@ -5,7 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"github.com/ailingtu/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
 	"github.com/zalando/go-keyring"
 	"io"
 	"net/http"

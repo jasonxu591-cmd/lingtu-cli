@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/tasks"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/tasks"
 )
 
 func api(t *testing.T, h http.HandlerFunc) *Client {

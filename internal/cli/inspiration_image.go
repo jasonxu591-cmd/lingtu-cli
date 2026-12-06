@@ -3,7 +3,7 @@ package cli
 import (
 	"strings"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 )
 
 // applyImageResolution fills the local image request before preview or submission.

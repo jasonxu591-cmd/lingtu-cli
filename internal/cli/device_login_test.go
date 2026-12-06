@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ailingtu/lingtu-cli/internal/config"
-	"github.com/ailingtu/lingtu-cli/internal/credentials"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/credentials"
 )
 
 func TestBatchDeviceLoginOpensOnePageAndVerifiesEachProduct(t *testing.T) {

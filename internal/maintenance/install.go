@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/ailingtu/lingtu-cli/internal/distribution"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/distribution"
 )
 
 func DefaultDirectory() (string, error) {

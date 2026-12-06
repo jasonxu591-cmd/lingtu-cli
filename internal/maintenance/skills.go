@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"regexp"
 
-	"github.com/ailingtu/lingtu-cli/internal/distribution"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/distribution"
 )
 
 var skillNames = []string{"lingtu-content-inspiration", "lingtu-content-create", "lingtu-video-publish", "lingtu-audio", "lingtu-xhs-remake", "lingtu-link2-media-download", "lingtu-paijian-photo-publish", "lingtu-product-references"}

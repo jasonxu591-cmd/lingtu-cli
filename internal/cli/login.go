@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/credentials"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/credentials"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )

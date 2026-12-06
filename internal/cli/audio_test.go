@@ -3,9 +3,9 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
-	local "github.com/ailingtu/lingtu-cli/internal/audio"
-	"github.com/ailingtu/lingtu-cli/internal/config"
-	"github.com/ailingtu/lingtu-cli/internal/credentials"
+	local "github.com/jasonxu591-cmd/lingtu-cli/internal/audio"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/credentials"
 	"net/http"
 	"os"
 	"path/filepath"

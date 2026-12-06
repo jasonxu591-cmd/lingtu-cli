@@ -6,7 +6,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 )
 
 // VideoModels returns the server catalogue; model-specific limits remain authoritative there.

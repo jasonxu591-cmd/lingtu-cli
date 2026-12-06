@@ -1,4 +1,4 @@
-module github.com/ailingtu/lingtu-cli
+module github.com/jasonxu591-cmd/lingtu-cli
 
 go 1.24.0
 

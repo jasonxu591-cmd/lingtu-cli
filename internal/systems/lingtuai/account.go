@@ -3,7 +3,7 @@ package lingtuai
 import (
 	"context"
 	"encoding/json"
-	"github.com/ailingtu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 	"regexp"
 	"strings"
 )

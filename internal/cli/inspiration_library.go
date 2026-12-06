@@ -3,9 +3,9 @@ package cli
 import (
 	"context"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/download"
-	"github.com/ailingtu/lingtu-cli/internal/systems/create"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/download"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/create"
 	"github.com/spf13/cobra"
 )
 

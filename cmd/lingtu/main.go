@@ -6,7 +6,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/ailingtu/lingtu-cli/internal/cli"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/cli"
 )
 
 var version = "dev"

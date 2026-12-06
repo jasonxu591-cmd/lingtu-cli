@@ -3,7 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/ailingtu/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
 	"net/http"
 	"os"
 	"path/filepath"

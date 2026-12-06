@@ -1,7 +1,7 @@
 package config
 
 import (
-	"github.com/ailingtu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 	"os"
 	"path/filepath"
 	"strings"

@@ -513,7 +513,11 @@ def managed_binary(path):
     if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_ARCHIVE:
         raise LifecycleError("config", "安装文件异常或为链接，未卸载")
     data = path.read_bytes()
-    managed = b"github.com/ailingtu/lingtu-cli" in data or b"github.com/lingtuzaowu/lingtu-cli" in data
+    managed = any(marker in data for marker in (
+        b"github.com/jasonxu591-cmd/lingtu-cli",
+        b"github.com/ailingtu/lingtu-cli",
+        b"github.com/lingtuzaowu/lingtu-cli",
+    ))
     if not (data[:2] == b"MZ" or data[:4] in (b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xce")) or not managed:
         raise LifecycleError("config", "安装目录内有非灵途 CLI 文件，未卸载")
     return hashlib.sha256(data).hexdigest()

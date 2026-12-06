@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	local "github.com/ailingtu/lingtu-cli/internal/audio"
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/download"
-	api "github.com/ailingtu/lingtu-cli/internal/systems/audio"
+	local "github.com/jasonxu591-cmd/lingtu-cli/internal/audio"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/download"
+	api "github.com/jasonxu591-cmd/lingtu-cli/internal/systems/audio"
 	"github.com/spf13/cobra"
 )
 

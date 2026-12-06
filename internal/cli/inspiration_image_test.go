@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ailingtu/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
 )
 
 func TestImageResolutionPriorityAcrossPrepareAndSubmit(t *testing.T) {

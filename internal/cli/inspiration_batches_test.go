@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ailingtu/lingtu-cli/internal/tasks"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/tasks"
 )
 
 func TestImageBatchRecoversWithOriginalWorkspaceAfterUnknownSubmit(t *testing.T) {

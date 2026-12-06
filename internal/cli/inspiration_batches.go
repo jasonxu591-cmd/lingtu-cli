@@ -11,11 +11,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ailingtu/lingtu-cli/internal/config"
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/maintenance"
-	"github.com/ailingtu/lingtu-cli/internal/systems/create"
-	"github.com/ailingtu/lingtu-cli/internal/tasks"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/maintenance"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/create"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/tasks"
 	"github.com/spf13/cobra"
 )
 

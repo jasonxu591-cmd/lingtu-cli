@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/distribution"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/distribution"
 )
 
 type Options struct {
@@ -274,7 +274,8 @@ func managedHash(path string) (string, error) {
 		return "", err
 	}
 	magic := len(b) >= 4 && (bytes.Equal(b[:2], []byte("MZ")) || bytes.Equal(b[:4], []byte("\x7fELF")) || bytes.Equal(b[:4], []byte("\xcf\xfa\xed\xfe")) || bytes.Equal(b[:4], []byte("\xfe\xed\xfa\xcf")) || bytes.Equal(b[:4], []byte("\xce\xfa\xed\xfe")) || bytes.Equal(b[:4], []byte("\xfe\xed\xfa\xce")))
-	managed := bytes.Contains(b, []byte("github.com/ailingtu/lingtu-cli")) ||
+	managed := bytes.Contains(b, []byte("github.com/jasonxu591-cmd/lingtu-cli")) ||
+		bytes.Contains(b, []byte("github.com/ailingtu/lingtu-cli")) ||
 		bytes.Contains(b, []byte("github.com/lingtuzaowu/lingtu-cli"))
 	if !magic || !managed {
 		return "", fmt.Errorf("安装目录内有非灵途 CLI 文件，未卸载: %s", path)

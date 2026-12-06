@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ailingtu/lingtu-cli/internal/config"
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/credentials"
-	"github.com/ailingtu/lingtu-cli/internal/tasks"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/credentials"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/tasks"
 	"github.com/spf13/cobra"
 )
 
@@ -120,7 +120,7 @@ func (a *App) Run(ctx context.Context, args []string) int {
 }
 func (a *App) result(v any) error { a.Result = v; a.HasResult = true; return nil }
 func (a *App) Root() *cobra.Command {
-	root := &cobra.Command{Use: "lingtu", Short: "灵图 CLI", SilenceUsage: true, SilenceErrors: true, Version: a.Version, Args: argsN(0), RunE: a.mainMenu}
+	root := &cobra.Command{Use: "lingtu", Short: "灵途 CLI", SilenceUsage: true, SilenceErrors: true, Version: a.Version, Args: argsN(0), RunE: a.mainMenu}
 	root.SetIn(a.In)
 	root.SetOut(a.Out)
 	root.SetErr(a.Err)

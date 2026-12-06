@@ -12,10 +12,10 @@ import (
 	"strconv"
 	"strings"
 
-	assets "github.com/ailingtu/lingtu-cli"
-	"github.com/ailingtu/lingtu-cli/internal/config"
-	"github.com/ailingtu/lingtu-cli/internal/core"
-	"github.com/ailingtu/lingtu-cli/internal/systems/lingtuai"
+	assets "github.com/jasonxu591-cmd/lingtu-cli"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/lingtuai"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
