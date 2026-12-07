@@ -54,7 +54,19 @@ func (c *Client) JSON(ctx context.Context, method, path string, body any, out an
 	return c.JSONHeaders(ctx, method, path, body, out, nil)
 }
 func (c *Client) JSONHeaders(ctx context.Context, method, path string, body any, out any, headers map[string]string) error {
-	data, _, err := c.request(ctx, method, path, body, headers, "application/json")
+	return c.jsonLimit(ctx, method, path, body, out, headers, MaxJSON)
+}
+
+// JSONLimit allows endpoints with embedded media to specify their response bound.
+func (c *Client) JSONLimit(ctx context.Context, method, path string, body any, out any, limit int64) error {
+	if limit <= 0 || limit > 96<<20 {
+		return Invalid("JSON 响应大小限制无效")
+	}
+	return c.jsonLimit(ctx, method, path, body, out, nil, limit)
+}
+
+func (c *Client) jsonLimit(ctx context.Context, method, path string, body any, out any, headers map[string]string, limit int64) error {
+	data, _, err := c.requestLimit(ctx, method, path, body, headers, "application/json", limit)
 	if err != nil {
 		return err
 	}

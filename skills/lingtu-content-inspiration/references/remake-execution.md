@@ -36,6 +36,8 @@ plan.json 至少包含以下结构。示例只说明字段，实际文字与素�
 
 实拍原图直接做底图时，该页填写 `number`、`purpose`、`text` 和 `sourcePhoto`。`sourcePhoto` 使用本地实拍文件的绝对路径。需要裁切或留边时，填写本地处理版本的路径，并在素材分析中记录原图。实拍页可省略生成用的 `prompt` 和 `references`，与生成页使用同一套页序。
 
+无叠字页填写 `text: ""` 和 `noOverlay: true`，验收原有商品印字并用 `{"blocks":[]}` 合成 JPG。纯场景等无商品页填写 `productVisible: false`，可以用 `references: []`；有商品露出的生成页仍须指定商品原图。
+
 `layout` 只参考页面作用、摄影构图和色彩，`product` 锁定用户商品与身份；只有确需连续性时加入 `continuity`（优先用已通过页的原始底图），不能替代原商品素材。每个生成页只传相关参考，顺序就是 image_urls 顺序；生成页有商品露出时必须有 product 参考。每个生成页独立任务、n=1；用户未指定分辨率时固定 1K；模型不支持 1K 就停止，不自动改成 2K/4K、其他模型或最低可用规格。WORKFLOW request、CLI prepare 及批量 submit 都应显式传 --resolution 1K；只有用户明确指定其他分辨率时才在这三个阶段传同一指定值，不能依赖旧 JSON 中的规格；独立任务默认批量提交并发生成，不是等一页出图验收后再提交下一页。不把全组参考塞进所有页面，也不照搬旧接口的 model/size/nums 参数。
 
 ```sh

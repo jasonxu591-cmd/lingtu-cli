@@ -163,20 +163,26 @@ def rework_limit(job):
 
 
 def validate_page(page, index):
-    require(page.get("number") == index and all(isinstance(page.get(k), str) and page[k].strip() for k in ("purpose", "text")), "每页须按序包含目的和精确文案")
+    require(page.get("number") == index and isinstance(page.get("purpose"), str) and page["purpose"].strip(),
+            "每页须按序包含目的")
+    text = page.get("text")
+    no_overlay = page.get("noOverlay", False)
+    require(type(no_overlay) is bool and isinstance(text, str) and bool(text.strip()) != no_overlay,
+            "每页须填写精确文案，无字页须明确标记")
     if "sourcePhoto" in page:
         source = page["sourcePhoto"]
         require(isinstance(source, str) and Path(source).is_absolute(), "实拍原图须使用本地绝对路径")
         return
     require(isinstance(page.get("prompt"), str) and page["prompt"].strip(), "生成页须包含画面提示词")
-    require(isinstance(page.get("references"), list) and 1 <= len(page["references"]) <= 16, "每页须指定 1–16 张有关参考")
+    visible = page.get("productVisible", True)
+    require(isinstance(page.get("references"), list) and len(page["references"]) <= 16, "每页至多指定 16 张有关参考")
     for ref in page["references"]:
         require(ref.get("role") in ROLES and bool(ref.get("path")) != bool(ref.get("url")), "每张参考须明确角色及唯一的 path/url")
         if ref.get("url"):
             public_url(ref["url"])
         else:
             require(Path(ref["path"]).is_absolute(), "素材路径必须为绝对路径")
-    if page.get("productVisible", True):
+    if visible:
         require(any(r["role"] == "product" for r in page["references"]), "商品露出页须有用户商品参考，不能只用原帖商品")
 
 
@@ -284,12 +290,15 @@ def execute(args):
                 if local_text and ref["role"] == "layout":
                     role = "只参考页面作用、摄影构图和色彩，忽略文字及其排版，不复制人物、品牌、水印或独特插画"
                 roles.append("参考图%d：%s" % (index, role))
-            prompt_parts = ["目标：图文第%d页。页面目的：%s" % (args.page, spec["purpose"]), *roles]
+            prompt_parts = ["目标：图文第%d页。页面目的：%s" % (spec.get("displayNumber", args.page), spec["purpose"]), *roles]
             if not local_text:
                 prompt_parts.append("目标语言：" + job["plan"]["targetLanguage"])
+            if spec.get("productVisible", True):
+                prompt_parts.extend(["本页商品露出：使用用户真实商品素材",
+                                     "商品不可变特征：" + "；".join(job["plan"]["productLocks"])])
+            else:
+                prompt_parts.append("本页不出现商品，不额外补画商品。")
             prompt_parts.extend([
-                "本页商品露出：" + ("使用用户真实商品素材" if spec.get("productVisible", True) else "本页不出现商品，不额外补画商品"),
-                "商品不可变特征：" + "；".join(job["plan"]["productLocks"]),
                 "画面与构图：" + spec["prompt"],
                 ("生成构图完整的画面，无需预留文字区。不要添加标题、字幕、贴纸文字或任何后期文案。"
                  "保留商品参考图上原有且真实的印字、标识与刻字。" if local_text else
@@ -364,7 +373,7 @@ def execute(args):
             saved = Path(file["savedPath"]) if file.get("savedPath") else None
             if layout != file.get("layout") or not saved or not saved.is_file() or sha(saved) != file["savedSha256"]:
                 image = io.BytesIO()
-                compose_image(Path(file["path"]), image, layout)
+                compose_image(Path(file["path"]), image, layout, no_overlay=attempt["spec"].get("noOverlay", False))
                 pending = root / "待验收"
                 require(not pending.is_symlink(), "图片保存目录不能是链接")
                 pending.mkdir(exist_ok=True)
@@ -439,7 +448,7 @@ def verified_composition(file):
     return saved
 
 
-def compose_image(source, destination, layout):
+def compose_image(source, destination, layout, *, no_overlay=False):
     try:
         from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
     except ImportError as error:
@@ -447,7 +456,8 @@ def compose_image(source, destination, layout):
 
     require(isinstance(layout, dict), "排版文件必须是 JSON 对象")
     blocks = layout.get("blocks")
-    require(isinstance(blocks, list) and 1 <= len(blocks) <= 20, "排版须包含 1–20 个文字块")
+    require(isinstance(blocks, list) and (not blocks if no_overlay else 1 <= len(blocks) <= 20),
+            "无字页的 blocks 须为空，叠字页须包含 1–20 个文字块")
     try:
         with Image.open(source) as opened:
             require(getattr(opened, "n_frames", 1) == 1 and opened.width * opened.height <= 40000000,
@@ -515,6 +525,7 @@ def jpeg(source, destination):
 
 
 def deliver(root, job, args):
+    require(not job["plan"].get("productionV2"), "V2 单页档案须通过整套验收后由 V2 导出")
     require(not job.get("delivery"), "本任务已交付；新版本使用新档案，不覆盖旧成品")
     sources = []
     local_text = job.get("textMode") == LOCAL_TEXT

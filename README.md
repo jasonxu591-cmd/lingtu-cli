@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-公开源码版本 `v0.1.0-preview.49-public.2` 基于官网已签名分发的 `v0.1.0-preview.49`。命令名为 `lingtu`。
+公开源码版本 `v0.1.0-preview.52-public.1` 对应官网已签名分发的 `v0.1.0-preview.52`。命令名为 `lingtu`。
 
 ## 终端主菜单
 
@@ -21,6 +21,7 @@ lingtu
 | 能力 | 命令 | 系统 | 默认生产地址 | 业务 Skill |
 | --- | --- | --- | --- | --- |
 | 灵感搜索、产品档案、链接提取与图片复刻 | `inspiration` | `create` | `https://create.ailingtu.cn` | `lingtu-content-inspiration` |
+| 封面和范式推送、状态查询及待审核封面清理 | `inspiration push-cover` | `create` | `https://create.ailingtu.cn` | — |
 | 商品图片、带货视频生成与参考视频理解（底层 content 命令） | `content` | `lingtuai` | `https://api.ailingtu.com` | `lingtu-content-create` |
 | 小红书链接提取、策划与复刻 | `inspiration images` | `create` | `https://create.ailingtu.cn` | `lingtu-xhs-remake` |
 | TikTok 视频与图文发布 | `publish` | `lingtuai` | `https://api.ailingtu.com` | `lingtu-video-publish` |
@@ -255,6 +256,8 @@ lingtu schema audio speak --json
 ```
 
 技能支持简称 `inspiration/create/publish/audio/xhs-remake/link2-download/paijian/product-references` 或完整名称；未指定技能时不会默认全装，新增能力需要再次明确选择。旧 Python 引导器默认仅安装 CLI，按需安装可用 `--agent codex --skill audio`（可重复指定），全部安装用 `--all-skills`。
+
+图文灵感技能 `0.2.1` 支持批量试做首图、按用户选图续写、逐页与整套验收。普通复刻仍可直接完成整套。商品图默认仅用于本次任务，按用户要求保存到本人产品档案。详见[首图优先的批量复刻](skills/lingtu-content-inspiration/references/remake-v2.md)。
 
 商品参考图整理使用本地 Python 工具，按需安装用 `lingtu skills install product-references --agent codex`。源码统一在 [skills/lingtu-product-references](skills/lingtu-product-references/SKILL.md) 维护。本地修改后运行 `make build`，再用 `./bin/lingtu skills install product-references --agent codex` 同步到本机。
 

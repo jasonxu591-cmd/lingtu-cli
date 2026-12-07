@@ -26,7 +26,7 @@ func (a *App) createClient(key bool) (*create.Client, error) {
 func (a *App) inspirationCommand() *cobra.Command {
 	root := &cobra.Command{Use: "inspiration", Short: "灵途内容灵感发现与创作"}
 	root.PersistentFlags().StringVar(&a.CreateOrganization, "organization", "", "本次调用的工作区 ID；覆盖本机已选工作区")
-	root.AddCommand(a.workspaceCommand())
+	root.AddCommand(a.workspaceCommand(), a.coverPushCommand())
 	filters := &cobra.Command{Use: "filters", Args: argsN(0), Short: "免费读取公开分类与筛选值，无需密钥", RunE: func(cmd *cobra.Command, args []string) error {
 		c, err := a.createClient(false)
 		if err != nil {
