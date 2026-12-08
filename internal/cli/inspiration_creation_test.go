@@ -73,7 +73,7 @@ func TestCreationImageSubmitUsesRequestFileAndStandaloneReferenceExport(t *testi
 		t.Fatal(code, err)
 	}
 	got := calls()
-	if len(got) != 2 || got[1].Body["maxCredits"] != "30.0" || got[1].Path != "/api/agent/creation/tasks" || got[1].Body["kind"] != "image" || got[1].Body["input"].(map[string]any)["prompt"] != "original product" {
+	if len(got) != 2 || got[1].Body["maxCredits"] != "30" || got[1].Path != "/api/agent/creation/tasks" || got[1].Body["kind"] != "image" || got[1].Body["input"].(map[string]any)["prompt"] != "original product" {
 		t.Fatal(got)
 	}
 	target := filepath.Join(t.TempDir(), "skills")
@@ -107,8 +107,53 @@ func TestCreationPrepareIsLocalAndSubmitUsesOriginalInput(t *testing.T) {
 		t.Fatal(code, stderr)
 	}
 	got := calls()
-	if len(got) != 2 || got[1].Path != "/api/agent/creation/tasks" || got[1].Body["requestId"] != id || got[1].Body["maxCredits"] != "60.0" || got[1].Body["input"].(map[string]any)["prompt"] != "two images" {
+	if len(got) != 2 || got[1].Path != "/api/agent/creation/tasks" || got[1].Body["requestId"] != id || got[1].Body["maxCredits"] != "60" || got[1].Body["input"].(map[string]any)["prompt"] != "two images" {
 		t.Fatal(got)
+	}
+}
+
+func TestImageSubmitPreservesCapAboveCatalogEstimate(t *testing.T) {
+	const id = "11111111-1111-4111-8111-111111111111"
+	const catalogEstimate = "31.5"
+	const quote = "32.8"
+	_, calls := ideaSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/agent/creation/preview":
+			fmt.Fprintf(w, `{"organizationId":"org-a","organizationName":"公司团队","availableCredits":"900.0","estimatedCredits":%q}`, catalogEstimate)
+		case "/api/agent/creation/tasks":
+			var request struct {
+				MaxCredits string `json:"maxCredits"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+				t.Error(err)
+			}
+			if request.MaxCredits != quote {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprint(w, `{"error":"算力预算不足"}`)
+				return
+			}
+			fmt.Fprintf(w, `{"id":%q,"kind":"image","state":"queued","billingState":"held","priceCredits":%q}`, id, quote)
+		default:
+			t.Errorf("unexpected request: %s", r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	})
+	selectFixtureWorkspace(t, "org-a")
+	file := filepath.Join(t.TempDir(), "input.json")
+	if err := os.WriteFile(file, []byte(`{"model":"gpt-image-2.6-flare","prompt":"white cup","size":"9:16","resolution":"1k","quality":"medium","n":1}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"inspiration", "images", "submit", "--request-file", file, "--resolution", "1k", "--request-id", id, "--json"}
+	if code, _, _, err := createInvoke(t, append(args, "--max-credits", "31.4")...); code == 0 || len(calls()) != 1 {
+		t.Fatal("should stop before submission when the explicit cap is too low", code, err, calls())
+	}
+	code, result, _, stderr := createInvoke(t, append(args, "--max-credits", quote)...)
+	if code != 0 {
+		t.Fatal(code, stderr)
+	}
+	task := result["data"].(map[string]any)["task"].(map[string]any)
+	if len(calls()) != 3 || calls()[2].Body["maxCredits"] != quote || task["priceCredits"] != quote || task["billingState"] != "held" {
+		t.Fatal(calls(), task)
 	}
 }
 

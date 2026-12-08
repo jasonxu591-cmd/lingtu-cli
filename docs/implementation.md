@@ -32,3 +32,7 @@
 ## 灵途拍剪原位换图
 
 - `paijian upload --replace-file OLD_FILE_ID` 上传新版 JPG，`paijian complete` 确认后原位替换。已在拍剪正式环境用测试图核对新素材及原领取链接。
+
+## 图片单张提交按实时报价预占（2026-12-08）
+
+图片目录预估用于预览。单张图片提交保留显式算力上限，服务端按实时报价预占，出图后按实际用量结算。已验证 GPT Image 2.6 Flare 和 Sunburst 的单张提交和结算。
