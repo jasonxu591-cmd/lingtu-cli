@@ -64,6 +64,8 @@ lingtu content material download --url "$MEDIA_URL" --output "$PWD/work.mp4"
 
 支持 `tiktok`、`douyin`、`wechat_channels`、`instagram` 和 `xiaohongshu`，默认请求超时 120 秒。视频优先使用 `videoDownload`，其次使用 `video`。单图优先使用 `imageDownload`，多图按 `images` 顺序下载。解析待确认或请求中断时，使用输出的操作标识作为 `--request-id`，以相同平台和链接重试。下载只向媒体地址请求文件。
 
+只提取小红书图文时，直接运行 `lingtu content material fetch --url "$XHS_URL" --json`。此入口使用灵途 AI 导航凭证，接受完整笔记链接及 `xhslink.com`、`xhslink.cn` 分享短链，返回按展示顺序排列的 `data.images` 和包含作者、正文、请求标识等信息的 `data.metadata`。显式指定 `--platform xiaohongshu` 可使用通用提取入口，支持视频和分享文本。
+
 ## 安装
 
 下载官方签名安装包请访问 [官网安装指南](https://lingtuzaowu.com/cli#install-guide)，按操作系统与 CPU 选包，核对版本与 SHA-256 后解压。支持 macOS ARM64/Intel、Linux ARM64/x64、Windows ARM64/x64。

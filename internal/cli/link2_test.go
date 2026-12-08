@@ -103,6 +103,92 @@ func TestLink2BalanceAndMaterial(t *testing.T) {
 	}
 }
 
+func TestXiaohongshuPhotosUseLink2(t *testing.T) {
+	const key = "ltak_nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+	const source = "https://www.xiaohongshu.com/explore/example?xsec_token=a%2Bb&xsec_source=pc_share"
+	const short = "https://xhslink.cn/a/example"
+	const id = "550e8400-e29b-41d4-a716-446655440003"
+	origin, calls := ideaSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/media/download" || r.Header.Get("x-api-key") != "" {
+			t.Errorf("unexpected request %s %s", r.Method, r.URL)
+		}
+		var body map[string]string
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Error(err)
+		}
+		switch body["url"] {
+		case source:
+			fmt.Fprint(w, `{"data":{"author":"作者","description":"正文","images":["/media/2","/media/1"]}}`)
+		case short:
+			fmt.Fprint(w, `{"data":{"imageDownload":"/media/only","images":[]}}`)
+		case "https://xhslink.com/a/video":
+			fmt.Fprint(w, `{"data":{"video":"/media/video","cover":"/media/cover","images":["/media/cover"]}}`)
+		default:
+			w.WriteHeader(http.StatusAccepted)
+			fmt.Fprint(w, `{"error":"正在解析"}`)
+		}
+	})
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Environments["testing"]["link2"] = config.System{Origin: origin}
+	if err := config.Save(cfg); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("LINGTU_TESTING_LINK2_API_KEY", key)
+
+	args := []string{"content", "material", "fetch", "--json", "--url"}
+	code, result, _, errText := createInvoke(t, append(args, source)...)
+	if code != 0 || errText != "" {
+		t.Fatal(code, result, errText)
+	}
+	data := result["data"].(map[string]any)
+	images := data["images"].([]any)
+	metadata := data["metadata"].(map[string]any)
+	if len(images) != 2 || images[0] != origin+"/media/2" || images[1] != origin+"/media/1" ||
+		metadata["author"] != "作者" || metadata["description"] != "正文" || metadata["requestId"] == "" {
+		t.Fatal(data)
+	}
+	code, result, _, errText = createInvoke(t, append(args, short, "--system", "link2")...)
+	if code != 0 || errText != "" {
+		t.Fatal(code, result, errText)
+	}
+	if images := result["data"].(map[string]any)["images"].([]any); len(images) != 1 || images[0] != origin+"/media/only" {
+		t.Fatal(images)
+	}
+
+	for _, tc := range []struct {
+		url, errorType string
+		flags          []string
+	}{
+		{url: "https://xhslink.com/a/video", errorType: "unsupported"},
+		{url: "https://xhslink.com/a/pending", errorType: "pending", flags: []string{"--request-id", id}},
+		{url: "https://xiaohongshu.com.example/a", errorType: "validation"},
+		{url: source, errorType: "validation", flags: []string{"--system", "lingtuai"}},
+	} {
+		code, _, stdout, errText := createInvoke(t, append(append(args, tc.url), tc.flags...)...)
+		var failure struct {
+			Error core.Error `json:"error"`
+		}
+		if err := json.Unmarshal([]byte(errText), &failure); err != nil || code == 0 || stdout != "" || failure.Error.Type != tc.errorType {
+			t.Fatal(tc, code, stdout, errText)
+		}
+		if tc.errorType == "pending" && (failure.Error.OperationID != id || strings.Contains(failure.Error.Hint, "--platform")) {
+			t.Fatal(failure.Error)
+		}
+	}
+	log := calls()
+	if len(log) != 4 || log[0].Body["url"] != source || log[0].Body["requestId"] != metadata["requestId"] || log[3].Body["requestId"] != id {
+		t.Fatal(log)
+	}
+	for _, call := range log {
+		if call.Auth != "Bearer "+key || call.Body["platform"] != "xiaohongshu" {
+			t.Fatal("wrong service authorization or platform")
+		}
+	}
+}
+
 func TestLink2TikTokPostsPagination(t *testing.T) {
 	const cursor = "9223372036854775807"
 	const key = "ltak_nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"

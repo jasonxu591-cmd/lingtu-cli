@@ -169,3 +169,18 @@ func TestImportedDirectTaskAndEncodedIDs(t *testing.T) {
 		t.Fatal(got, e)
 	}
 }
+
+func TestExtImageSizeDefaultsAndValidation(t *testing.T) {
+	g := tasks.Generation{Model: "gpt-image-2.5-ext-flare", Prompt: "page", Count: 1}
+	Defaults("content-image", &g)
+	if g.Params["size"] != "1920x1080" {
+		t.Fatal(g)
+	}
+	if err := Validate("content-image", g); err != nil {
+		t.Fatal(err)
+	}
+	g.Params["size"] = "invalid"
+	if Validate("content-image", g) == nil {
+		t.Fatal("invalid size accepted")
+	}
+}

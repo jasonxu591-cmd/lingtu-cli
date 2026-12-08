@@ -27,6 +27,40 @@ type Material struct {
 	} `json:"archive,omitempty"`
 }
 
+// PhotoMaterial is the photo-only result, with the extraction details kept as metadata.
+type PhotoMaterial struct {
+	Images   []string `json:"images"`
+	Metadata Material `json:"metadata"`
+}
+
+func (c Client) FetchPhotos(ctx context.Context, source, requestID string) (PhotoMaterial, error) {
+	u, err := url.Parse(source)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" || u.Fragment != "" {
+		return PhotoMaterial{}, core.Invalid("必须提供小红书 HTTPS 图文链接")
+	}
+	host := strings.ToLower(u.Hostname())
+	if host != "xhslink.com" && host != "xhslink.cn" && host != "xiaohongshu.com" && !strings.HasSuffix(host, ".xiaohongshu.com") {
+		return PhotoMaterial{}, core.Invalid("必须提供小红书 HTTPS 图文链接")
+	}
+	material, err := c.FetchMaterial(ctx, "xiaohongshu", source, requestID)
+	if err != nil {
+		failure := *core.Classify(err)
+		if failure.Hint != "" {
+			failure.Hint = "如需重试原操作，请使用相同的 --request-id 和 --url"
+		}
+		return PhotoMaterial{}, &failure
+	}
+	if material.Video != "" || material.VideoDownload != "" || material.VideoPreview != "" {
+		return PhotoMaterial{}, &core.Error{Type: "unsupported", Service: c.API.Service,
+			OperationID: material.RequestID, Message: "仅支持小红书图文，不支持视频笔记"}
+	}
+	images := material.Images
+	if len(images) <= 1 && material.ImageDownload != "" {
+		images = []string{material.ImageDownload}
+	}
+	return PhotoMaterial{Images: images, Metadata: material}, nil
+}
+
 var requestUUID = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 
 func (c Client) FetchMaterial(ctx context.Context, platform, source, requestID string) (Material, error) {
