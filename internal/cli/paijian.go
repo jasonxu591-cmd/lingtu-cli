@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
-	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/paijian"
+	"github.com/lingtuzaowu/lingtu-cli/internal/core"
+	"github.com/lingtuzaowu/lingtu-cli/internal/systems/paijian"
 	"github.com/spf13/cobra"
 )
 
@@ -28,6 +28,7 @@ var paijianOperations = []paijianOperation{
 	{use: "document ORG GROUP", description: "保存内容组正文，标准输入传入 JSON", method: http.MethodPatch, path: "/publishing-groups/{id}/document", arguments: 2, jsonInput: true},
 	{use: "complete ORG FILE", description: "确认素材上传", method: http.MethodPost, path: "/publishing-files/{id}/complete", arguments: 2},
 	{use: "publish ORG PLAN", description: "发布拍剪计划并生成领取链接", method: http.MethodPost, path: "/publishing-plans/{id}/publish", arguments: 2},
+	{use: "stop ORG PLAN", description: "停用拍剪计划", method: http.MethodPost, path: "/publishing-plans/{id}/stop", arguments: 2},
 }
 
 func paijianCapability() Capability {
@@ -48,23 +49,31 @@ func (a *App) paijianCommand() *cobra.Command {
 	for _, op := range paijianOperations {
 		root.AddCommand(a.paijianOperationCommand(op))
 	}
-	root.AddCommand(&cobra.Command{
+	var replaceFileID string
+	upload := &cobra.Command{
 		Use: "upload ORG GROUP FILE REQUEST_ID SHA256", Args: argsN(5), Short: "登记并直传一张已核对的编号 JPG",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := validatePaijianIDs(args[:2]); err != nil {
 				return err
 			}
+			if cmd.Flags().Changed("replace-file") {
+				if len(replaceFileID) > 32 || validatePaijianIDs([]string{replaceFileID}) != nil {
+					return core.Invalid("待替换图片 ID 无效")
+				}
+			}
 			client, _, err := a.connection("paijian", true)
 			if err != nil {
 				return err
 			}
-			receipt, err := (paijian.Client{API: client}).Upload(cmd.Context(), args[0], args[1], args[2], args[3], args[4])
+			receipt, err := (paijian.Client{API: client}).Upload(cmd.Context(), args[0], args[1], args[2], args[3], args[4], replaceFileID)
 			if err != nil {
 				return err
 			}
 			return a.result(receipt)
 		},
-	})
+	}
+	upload.Flags().StringVar(&replaceFileID, "replace-file", "", "已发布图文中待替换的原图片 ID")
+	root.AddCommand(upload)
 	return root
 }
 
@@ -74,9 +83,13 @@ func (a *App) paijianOperationCommand(op paijianOperation) *cobra.Command {
 	var confirm bool
 	isPlanList := op.paginated && op.path == "/publishing-plans"
 	isPublish := strings.HasSuffix(op.path, "/publish")
+	isStop := strings.HasSuffix(op.path, "/stop")
 	cmd := &cobra.Command{Use: op.use, Short: op.description, Args: argsN(op.arguments), RunE: func(cmd *cobra.Command, args []string) error {
 		if isPublish && !confirm {
 			return core.Invalid("请确认计划后使用 --confirm 发布")
+		}
+		if isStop && !confirm {
+			return core.Invalid("请核对受影响的内容组后使用 --confirm 停用")
 		}
 		if err := validatePaijianIDs(args); err != nil {
 			return err
@@ -132,6 +145,9 @@ func (a *App) paijianOperationCommand(op paijianOperation) *cobra.Command {
 	}
 	if isPublish {
 		cmd.Flags().BoolVar(&confirm, "confirm", false, "确认发布已核对的拍剪计划")
+	}
+	if isStop {
+		cmd.Flags().BoolVar(&confirm, "confirm", false, "确认停用整份拍剪计划")
 	}
 	return cmd
 }

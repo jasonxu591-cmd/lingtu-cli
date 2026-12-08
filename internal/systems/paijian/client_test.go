@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/lingtuzaowu/lingtu-cli/internal/core"
 )
 
 func TestUploadUsesSignedMultipartWithoutBusinessCredential(t *testing.T) {
@@ -56,8 +56,10 @@ func TestUploadUsesSignedMultipartWithoutBusinessCredential(t *testing.T) {
 			t.Error("unexpected upload signature request")
 		}
 		var body map[string]any
-		if json.NewDecoder(r.Body).Decode(&body) != nil || body["requestId"] != "request-1" ||
-			body["name"] != "01.jpg" || body["size"] != float64(len(photo)) {
+		if json.NewDecoder(r.Body).Decode(&body) != nil || body["requestId"] != fmt.Sprintf("request-%d", signedRequests.Load()) ||
+			body["name"] != "01.jpg" || body["size"] != float64(len(photo)) ||
+			(signedRequests.Load() == 1 && body["replaceFileId"] != nil) ||
+			(signedRequests.Load() == 2 && body["replaceFileId"] != "existing-file") {
 			t.Error("unexpected signature parameters")
 		}
 		fmt.Fprintf(w, `{"data":{"file":{"id":"file-1"},"uploadUrl":%q,"fields":{"key":"fixture"}}}`, storage.URL)
@@ -66,14 +68,17 @@ func TestUploadUsesSignedMultipartWithoutBusinessCredential(t *testing.T) {
 	client := Client{API: core.NewClient(api.URL, "fixture", "Authorization", "paijian", "test")}
 	client.API.HTTP.Transport = storage.Client().Transport
 	ctx := context.Background()
-	if _, err := client.Upload(ctx, "org", "group", path, "request-1", "stale"); err == nil {
+	if _, err := client.Upload(ctx, "org", "group", path, "request-1", "stale", ""); err == nil {
 		t.Fatal("mismatched image fingerprint was accepted")
 	}
-	receipt, err := client.Upload(ctx, "org", "group", path, "request-1", fmt.Sprintf("%x", sha256.Sum256(photo)))
+	receipt, err := client.Upload(ctx, "org", "group", path, "request-1", fmt.Sprintf("%x", sha256.Sum256(photo)), "")
 	if err != nil || receipt.FileID != "file-1" || receipt.RequestID != "request-1" {
 		t.Fatalf("upload result: %+v, %v", receipt, err)
 	}
-	if signedRequests.Load() != 1 || storageRequests.Load() != 1 {
+	if _, err := client.Upload(ctx, "org", "group", path, "request-2", fmt.Sprintf("%x", sha256.Sum256(photo)), "existing-file"); err != nil {
+		t.Fatal(err)
+	}
+	if signedRequests.Load() != 2 || storageRequests.Load() != 2 {
 		t.Fatal("unexpected request counts")
 	}
 }

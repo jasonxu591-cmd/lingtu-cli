@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/jasonxu591-cmd/lingtu-cli/internal/config"
+	"github.com/lingtuzaowu/lingtu-cli/internal/config"
 )
 
 func TestPaijianAuthAndPublishCommands(t *testing.T) {
@@ -34,6 +34,8 @@ func TestPaijianAuthAndPublishCommands(t *testing.T) {
 			fmt.Fprint(w, `{"data":{"user":{"id":"user","status":"active"}}}`)
 		case "POST /api/orgs/org/publishing-plans/plan/publish":
 			fmt.Fprint(w, `{"data":{"plan":{"status":"published","shareToken":"fixture"}}}`)
+		case "POST /api/orgs/org/publishing-plans/plan/stop":
+			fmt.Fprint(w, `{"data":{"ok":true}}`)
 		default:
 			t.Errorf("unexpected route: %s %s", r.Method, r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
@@ -52,26 +54,28 @@ func TestPaijianAuthAndPublishCommands(t *testing.T) {
 		{[]string{"auth", "status", "--system", "paijian", "--verify"}, `"verified":true`},
 		{[]string{"paijian", "publish", "org", "plan"}, ""},
 		{[]string{"paijian", "publish", "org", "plan", "--confirm"}, `"status":"published"`},
+		{[]string{"paijian", "stop", "org", "plan"}, ""},
+		{[]string{"paijian", "stop", "org", "plan", "--confirm"}, `"ok":true`},
 	} {
 		var out, stderr bytes.Buffer
 		args := append(test.args, "--env", "testing", "--json")
 		code := Run(context.Background(), args, strings.NewReader(""), &out, &stderr, "test")
 		if test.want == "" {
 			if code == 0 {
-				t.Fatal("publish accepted without confirmation")
+				t.Fatal("plan write accepted without confirmation")
 			}
 		} else if code != 0 || !strings.Contains(out.String(), test.want) || strings.Contains(out.String(), key) {
 			t.Fatalf("%v: exit=%d output=%s error=%s", args, code, &out, &stderr)
 		}
 	}
-	if requests.Load() != 2 {
-		t.Fatalf("expected two authorized requests, got %d", requests.Load())
+	if requests.Load() != 3 {
+		t.Fatalf("expected three authorized requests, got %d", requests.Load())
 	}
 	productAccountMissing.Store(true)
 	var out, stderr bytes.Buffer
 	code := Run(context.Background(), []string{"login", "--system", "paijian", "--env", "testing", "--no-browser", "--json"},
 		strings.NewReader(""), &out, &stderr, "test")
-	if code != 3 || !strings.Contains(stderr.String(), "请先在灵途拍剪网站完成一次统一登录") || requests.Load() != 3 {
+	if code != 3 || !strings.Contains(stderr.String(), "请先在灵途拍剪网站完成一次统一登录") || requests.Load() != 4 {
 		t.Fatalf("expected product onboarding guidance without a new device request: exit=%d error=%s", code, &stderr)
 	}
 }

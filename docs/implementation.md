@@ -28,3 +28,7 @@
 - `make check`、`make build` 与 `make test` 通过。Go 回归启用竞态检测。在带 Pillow 的隔离环境中，162 项 Python 测试全部通过。
 - 本地测试密钥签名验证成功。完成 macOS、Linux、Windows 的 ARM64 与 x64 共六种目标构建。macOS ARM64 隔离目录完成签名安装和卸载，Go 回归覆盖签名升级与失败回退。
 - 源码发布验证使用本地与模拟环境。Windows 与 Intel Mac 实机及真实生成、扣费和平台发布仍待对应环境验收。
+
+## 灵途拍剪原位换图
+
+- `paijian upload --replace-file OLD_FILE_ID` 上传新版 JPG，`paijian complete` 确认后原位替换。已在拍剪正式环境用测试图核对新素材及原领取链接。

@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-公开源码版本 `v0.1.0-preview.52-public.1` 对应官网已签名分发的 `v0.1.0-preview.52`。命令名为 `lingtu`。
+公开源码对应官网已签名分发的 `v0.1.0-preview.55`。命令名为 `lingtu`。
 
 ## 终端主菜单
 
@@ -44,6 +44,8 @@ lingtu auth status --system paijian --verify --json
 ```
 
 拍剪计划生成领取链接，由发布者领取素材与文案后在目标平台发帖。[拍剪 OpenAPI](https://paijian.ailingtu.cn/docs/openapi.json)
+
+已发布且符合条件的图文可用 `paijian upload --replace-file OLD_FILE_ID` 原位换图。上传后用 `paijian complete` 确认，原领取链接和图片位置继续有效。
 
 ## 灵途 AI 导航
 

@@ -17,7 +17,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/lingtuzaowu/lingtu-cli/internal/core"
 )
 
 type Client struct{ API *core.Client }
@@ -63,7 +63,7 @@ type UploadReceipt struct {
 	RequestID string `json:"requestId"`
 }
 
-func (c Client) Upload(ctx context.Context, org, group, path, requestID, expectedSHA256 string) (UploadReceipt, error) {
+func (c Client) Upload(ctx context.Context, org, group, path, requestID, expectedSHA256, replaceFileID string) (UploadReceipt, error) {
 	var receipt UploadReceipt
 	name := filepath.Base(path)
 	if !numberedJPEG.MatchString(name) || len(name) > 255 || !uploadID.MatchString(requestID) {
@@ -102,6 +102,9 @@ func (c Client) Upload(ctx context.Context, org, group, path, requestID, expecte
 	}
 	apiPath := "/api/orgs/" + url.PathEscape(org) + "/publishing-groups/" + url.PathEscape(group) + "/uploads"
 	body := map[string]any{"name": name, "mime": "image/jpeg", "size": info.Size(), "requestId": requestID}
+	if replaceFileID != "" {
+		body["replaceFileId"] = replaceFileID
+	}
 	if err := c.Call(ctx, http.MethodPost, apiPath, body, &signed); err != nil {
 		return receipt, err
 	}
