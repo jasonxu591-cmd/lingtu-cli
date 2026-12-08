@@ -101,6 +101,22 @@ def format_publish_results(results: dict[str, Any]) -> str:
         for r in failed_rows:
             errors = r.get("errors", [])
             err_text = "; ".join(errors) if errors else "未知错误"
+            error = r.get("error") or {}
+            stage = {
+                "upload_presign": "获取上传地址",
+                "upload_put": "写入对象存储",
+                "upload_confirm": "确认上传",
+            }.get(error.get("stage"))
+            if stage:
+                details = [stage]
+                for field, label in (
+                    ("code", "错误码"), ("http_status", "HTTP"), ("upstream_code", "服务错误码"),
+                    ("request_id", "请求 ID"), ("file_id", "文件 ID"), ("elapsed_ms", "耗时 ms"),
+                ):
+                    value = error.get(field)
+                    if value is not None and value != "":
+                        details.append(f"{label} {value}")
+                err_text += "（" + "，".join(details) + "）"
             lines.append(f"  - 第 {r.get('index', '?')} 行 (@{r.get('creator_username', '?')}) [{r.get('status')}]：{err_text}")
         lines.append("")
 

@@ -4,11 +4,16 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/xml"
+	"errors"
 	"io"
 	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
 
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/download"
@@ -48,22 +53,23 @@ func (c *Client) Upload(ctx context.Context, path string) (File, error) {
 		UploadURL string `json:"uploadUrl"`
 		New       *bool  `json:"isNew"`
 	}
+	started := time.Now()
 	if e = c.call(ctx, "POST", "/v1/file/presign", map[string]any{"fileName": filepath.Base(path), "contentType": contentType, "size": info.Size(), "hash": hex.EncodeToString(h.Sum(nil))}, &signed); e != nil {
-		return out, e
+		return out, uploadFailure(e, "upload_presign", 0, started)
 	}
 	if signed.ID <= 0 || !mediaURL(signed.URL) || signed.New == nil {
-		return out, core.Fail("invalid_response", "上传签名缺少 fileId、url 或 isNew")
+		return out, uploadFailure(core.Fail("invalid_response", "上传签名缺少 fileId、url 或 isNew"), "upload_presign", 0, started)
 	}
 	out = File{signed.ID, signed.URL}
 	if !*signed.New {
 		return out, nil
 	}
 	if !mediaURL(signed.UploadURL) {
-		return out, core.Fail("invalid_response", "上传地址必须为 HTTPS")
+		return out, uploadFailure(core.Fail("invalid_response", "上传地址必须为 HTTPS"), "upload_presign", signed.ID, started)
 	}
 	req, e := http.NewRequestWithContext(ctx, "PUT", signed.UploadURL, f)
 	if e != nil {
-		return out, core.Fail("invalid_response", "上传地址无效")
+		return out, uploadFailure(core.Fail("invalid_response", "上传地址无效"), "upload_presign", signed.ID, started)
 	}
 	req.ContentLength = info.Size()
 	req.Header.Set("Content-Type", contentType)
@@ -75,17 +81,65 @@ func (c *Client) Upload(ctx context.Context, path string) (File, error) {
 	}
 	client.Timeout = c.API.HTTP.Timeout
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	started = time.Now()
 	resp, e := client.Do(req)
 	if e != nil {
-		return out, core.Fail("network", "对象存储上传失败；不会自动重新提交")
+		failure := core.Fail("network", "对象存储上传未收到响应")
+		var fileError *os.PathError
+		var transportError *core.Error
+		switch {
+		case errors.As(e, &fileError) && fileError.Op == "read":
+			failure.Code, failure.Message = "UPLOAD_FILE_READ", "上传期间无法读取本地文件"
+		case errors.As(e, &transportError) && transportError.Code == "HTTP_ADDRESS_BLOCKED":
+			failure.Code, failure.Message = transportError.Code, "上传地址解析到非公网地址"
+		case errors.As(e, &transportError) && transportError.Code == "HTTP_DNS":
+			failure.Code, failure.Message = transportError.Code, "上传域名解析失败"
+		case errors.As(e, &transportError) && transportError.Code == "HTTP_TIMEOUT":
+			failure.Code, failure.Message = transportError.Code, "上传域名解析超时"
+		default:
+			core.DescribeHTTPFailure(e, failure)
+		}
+		return out, uploadFailure(failure, "upload_put", signed.ID, started)
 	}
 	defer resp.Body.Close()
-	io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return out, core.Fail("api", "对象存储未接受文件")
+		return out, uploadFailure(storageResponseFailure(resp, c.API.Key), "upload_put", signed.ID, started)
 	}
+	started = time.Now()
 	if e = c.call(ctx, "POST", "/v1/file/confirm", map[string]any{"fileId": signed.ID}, nil); e != nil {
-		return out, e
+		return out, uploadFailure(e, "upload_confirm", signed.ID, started)
 	}
 	return out, nil
+}
+
+func uploadFailure(err error, stage string, fileID int64, started time.Time) error {
+	failure := *core.Classify(err)
+	elapsed := time.Since(started).Milliseconds()
+	failure.Stage, failure.FileID, failure.ElapsedMS = stage, fileID, &elapsed
+	return &failure
+}
+
+var storageRequestID = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
+
+func storageResponseFailure(resp *http.Response, key string) *core.Error {
+	failure := &core.Error{Type: "api", Message: "对象存储未接受文件", HTTPStatus: resp.StatusCode}
+	for _, header := range []string{"X-Request-ID", "X-Tos-Request-Id", "X-Amz-Request-Id", "X-Oss-Request-Id", "X-Cos-Request-Id"} {
+		if id := resp.Header.Get(header); storageRequestID.MatchString(id) && (key == "" || !strings.Contains(id, key)) {
+			failure.RequestID = id
+			break
+		}
+	}
+	var body struct {
+		XMLName xml.Name `xml:"Error"`
+		Code    string   `xml:"Code"`
+	}
+	if xml.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&body) == nil {
+		switch body.Code {
+		case "AccessDenied", "SignatureDoesNotMatch", "RequestExpired", "ExpiredToken", "InvalidArgument",
+			"InvalidRequest", "EntityTooLarge", "IncompleteBody", "BadDigest", "RequestTimeout",
+			"SlowDown", "InternalError", "ServiceUnavailable":
+			failure.UpstreamCode = body.Code
+		}
+	}
+	return failure
 }

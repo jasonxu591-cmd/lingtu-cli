@@ -11,6 +11,8 @@ type Error struct {
 	Type               string  `json:"type"`
 	Code               string  `json:"code,omitempty"`
 	Stage              string  `json:"stage,omitempty"`
+	ElapsedMS          *int64  `json:"elapsed_ms,omitempty"`
+	FileID             int64   `json:"file_id,omitempty,string"`
 	WindowsErrorCode   uint32  `json:"windows_error_code,omitempty"`
 	Message            string  `json:"message"`
 	Service            string  `json:"service,omitempty"`

@@ -28,7 +28,7 @@ func TestHTTPTransportDiagnosticUsesPublicMessages(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			failure := &Error{}
-			describeHTTPFailure(&url.Error{Op: "Get", URL: "https://private.example/?token=private-token", Err: test.cause}, failure)
+			DescribeHTTPFailure(&url.Error{Op: "Get", URL: "https://private.example/?token=private-token", Err: test.cause}, failure)
 			raw, _ := json.Marshal(failure)
 			if failure.Code != test.code || strings.Contains(string(raw), "private") {
 				t.Fatalf("%s", raw)

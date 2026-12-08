@@ -26,9 +26,9 @@ var apiTransport = func() *http.Transport {
 	return transport
 }()
 
-// Report fixed descriptions only. Transport errors may contain full URLs,
+// DescribeHTTPFailure reports fixed descriptions only. Transport errors may contain full URLs,
 // proxy credentials, internal addresses, or arbitrary remote text.
-func describeHTTPFailure(err error, failure *Error) {
+func DescribeHTTPFailure(err error, failure *Error) {
 	var proxy *proxyConnectError
 	var dns *net.DNSError
 	var op *net.OpError
@@ -37,6 +37,8 @@ func describeHTTPFailure(err error, failure *Error) {
 	var record tls.RecordHeaderError
 	var alert tls.AlertError
 	switch {
+	case errors.Is(err, context.Canceled):
+		failure.Code, failure.Message = "HTTP_CANCELED", "HTTP 请求已取消"
 	case errors.As(err, &proxy):
 		failure.HTTPStatus = proxy.status
 		failure.Code, failure.Message = "HTTP_PROXY_CONNECT", "HTTP 代理拒绝建立连接，请检查代理设置"

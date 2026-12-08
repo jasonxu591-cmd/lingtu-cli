@@ -1,7 +1,7 @@
 ---
 name: lingtu-video-publish
 metadata:
-  version: "0.4.12"
+  version: "0.4.13"
 description: TikTok 视频与图文批量发布 by 灵途 AI。根据素材和要求直接展示账号、文案、商品与当地发布时间，用户确认后提交并查询结果。支持带货和不带货视频/图文。不生成排期表或方案文件，不用于内容生成。
 license: Apache-2.0
 ---

@@ -275,7 +275,7 @@ func (c *Client) requestLimit(ctx context.Context, method, path string, body any
 			hint = "提交结果未知，先查询记录；不要直接重复提交"
 		}
 		failure := &Error{Type: kind, Service: c.Service, Stage: "http_request", Message: "请求未得到可确认的响应", Hint: hint}
-		describeHTTPFailure(err, failure)
+		DescribeHTTPFailure(err, failure)
 		if ctx.Err() != nil {
 			failure.Type = "interrupted"
 			failure.Hint = "本地请求已停止，服务端任务可能仍在执行"
@@ -296,7 +296,7 @@ func (c *Client) requestLimit(ctx context.Context, method, path string, body any
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		failure := &Error{Type: responseKind(method), Service: c.Service, Stage: "http_response_body", Message: "HTTP 响应读取失败", HTTPStatus: resp.StatusCode, RequestID: requestID}
-		describeHTTPFailure(err, failure)
+		DescribeHTTPFailure(err, failure)
 		return nil, "", failure
 	}
 	if int64(len(data)) > limit {

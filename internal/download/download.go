@@ -36,14 +36,16 @@ func Client() *http.Client {
 		}
 		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 		if err != nil {
-			return nil, core.Fail("network", "下载域名解析失败")
+			failure := core.Fail("network", "下载域名解析失败")
+			core.DescribeHTTPFailure(err, failure)
+			return nil, failure
 		}
 		if len(ips) == 0 {
 			return nil, core.Fail("network", "下载域名无地址")
 		}
 		for _, v := range ips {
 			if !PublicIP(v.IP) {
-				return nil, core.Fail("network", "下载域名解析到内网地址")
+				return nil, &core.Error{Type: "network", Code: "HTTP_ADDRESS_BLOCKED", Message: "下载域名解析到内网地址"}
 			}
 		}
 		d := net.Dialer{Timeout: 15 * time.Second}
