@@ -17,7 +17,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/lingtuzaowu/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 )
 
 type Client struct{ API *core.Client }

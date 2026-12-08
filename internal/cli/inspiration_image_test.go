@@ -57,6 +57,9 @@ func TestImageResolutionPriorityAcrossPrepareAndSubmit(t *testing.T) {
 			}
 			for _, call := range got {
 				input := call.Body["input"].(map[string]any)
+				if _, exists := input["quality"]; exists {
+					t.Fatalf("%s: added an unrequested quality tier", call.Path)
+				}
 				if input["resolution"] != tc.want {
 					t.Fatalf("%s: got %+v", call.Path, input)
 				}
@@ -153,5 +156,21 @@ func TestImageResolutionFlagRejectsOtherTaskKindsBeforeNetwork(t *testing.T) {
 		if code != 2 || !strings.Contains(stderr, "--resolution 仅用于") || len(calls()) != 0 {
 			t.Fatal(code, stderr, calls())
 		}
+	}
+}
+
+func TestImageModelCatalogFailureReturnsPublicDiagnostic(t *testing.T) {
+	_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/agent/creation/models" {
+			t.Errorf("unexpected path %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusBadGateway)
+		fmt.Fprint(w, `{"code":"IMAGE_MODEL_CATALOG_INVALID","error":"private response detail"}`)
+	})
+	code, _, stdout, stderr := createInvoke(t, "inspiration", "images", "models", "--json")
+	if code == 0 || stdout != "" || len(calls()) != 1 ||
+		!strings.Contains(stderr, "IMAGE_MODEL_CATALOG_INVALID") ||
+		!strings.Contains(stderr, "图片模型目录格式无效") || strings.Contains(stderr, "private response detail") {
+		t.Fatal(code, stdout, stderr, calls())
 	}
 }

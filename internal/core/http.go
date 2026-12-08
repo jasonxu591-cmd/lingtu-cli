@@ -342,6 +342,9 @@ func (c *Client) requestLimit(ctx context.Context, method, path string, body any
 		if !identifier.MatchString(e.RequestID) || (c.Key != "" && strings.Contains(e.RequestID, c.Key)) {
 			e.RequestID = ""
 		}
+		if c.Service == "create" && resp.StatusCode == http.StatusBadGateway && e.UpstreamCode == "IMAGE_MODEL_CATALOG_INVALID" {
+			e.Message = "图片模型目录格式无效，暂时无法读取图片规格和价格"
+		}
 		if c.Service == "create" && resp.StatusCode == 409 && e.UpstreamCode == "VIDEO_BUDGET_INSUFFICIENT" {
 			var budget struct {
 				Required string `json:"requiredMaxCredits"`
