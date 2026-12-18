@@ -310,8 +310,8 @@ func (a *App) creationCommands(root *cobra.Command) {
 				if directory == "" {
 					return core.Invalid("请使用 --directory 指定已有下载目录")
 				}
-				if (task.Kind != "image" && task.Kind != "tiktok" && task.Kind != "video") || task.State != "completed" || task.BillingState != "captured" {
-					return a.creationError(core.Fail("conflict", "只有已完成且结算确认的图片、视频或图集提取任务可以下载"), r)
+				if !task.CanDownload() {
+					return a.creationError(core.Fail("conflict", "当前任务暂不可下载。视频需生成完成，图片和图集提取还需确认结算。"), r)
 				}
 				var result struct {
 					Images   json.RawMessage `json:"images"`

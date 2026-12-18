@@ -83,7 +83,7 @@ Overall feeling:
 
 ## Generation And Result Handling
 
-Read `videos.md` for create submission, settlement, recovery and download commands. Default to one task; create multiple variants only when requested. Keep the original UUID/ref on timeout, pending or unknown outcomes. Download only completed/captured videos, within 24 hours of task creation.
+Read `videos.md` for create submission, settlement, recovery and download commands. Default to one task; create multiple variants only when requested. Keep the original UUID/ref on timeout, pending or unknown outcomes. Download completed videos with a valid result.videoUrl within 24 hours of task creation, including when billing is held or under review. Only report a final charge after capture.
 
 ## Failure Handling
 

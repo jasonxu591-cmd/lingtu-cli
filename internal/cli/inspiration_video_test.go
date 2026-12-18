@@ -147,3 +147,43 @@ func TestCreateVideoBudgetConflictShowsRequiredCredits(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestVideoDownloadBeforeCapture(t *testing.T) {
+	const id = "11111111-1111-4111-8111-111111111111"
+	for _, tt := range []struct{ kind, state, billing, url, want string }{
+		{"video", "completed", "held", "https://cdn.example/a.mp4", "目标文件已存在"},
+		{"video", "completed", "reconciliation_required", "https://cdn.example/a.mp4", "目标文件已存在"},
+		{"video", "completed", "captured", "https://cdn.example/a.mp4", "目标文件已存在"},
+		{"video", "completed", "held", "", "invalid_response"},
+		{"video", "completed", "reconciliation_required", "http://cdn.example/a.mp4", "invalid_response"},
+		{"video", "completed", "held", "https://user@cdn.example/a.mp4", "invalid_response"},
+		{"video", "processing", "held", "https://cdn.example/a.mp4", "暂不可下载"},
+		{"video", "completed", "cancelled", "https://cdn.example/a.mp4", "暂不可下载"},
+		{"image", "completed", "held", "", "暂不可下载"},
+	} {
+		t.Run(tt.kind+"-"+tt.state+"-"+tt.billing, func(t *testing.T) {
+			_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != "GET" {
+					t.Errorf("unexpected %s", r.Method)
+				}
+				fmt.Fprintf(w, `{"id":%q,"kind":%q,"state":%q,"billingState":%q,"priceCredits":"151.0","chargedCredits":null,"result":{"videoUrl":%q,"images":["https://cdn.example/cover.jpg"]}}`, id, tt.kind, tt.state, tt.billing, tt.url)
+			})
+			code, data, _, stderr := createInvoke(t, "inspiration", "videos", "prepare", "--request-file", writeVideoFixture(t), "--request-id", id, "--max-credits", "151.0", "--json")
+			if code != 0 {
+				t.Fatal(stderr)
+			}
+			ref := data["data"].(map[string]any)["ref"].(string)
+			dir := t.TempDir()
+			// Stop at the no-overwrite guard before any external media request.
+			for _, ext := range []string{"mp4", "img"} {
+				if err := os.WriteFile(filepath.Join(dir, id+"-01."+ext), []byte("existing"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			code, _, _, stderr = createInvoke(t, "inspiration", "tasks", "download", ref, "--directory", dir, "--json")
+			if code == 0 || !strings.Contains(stderr, tt.want) || len(calls()) != 1 {
+				t.Fatal(code, stderr, calls())
+			}
+		})
+	}
+}

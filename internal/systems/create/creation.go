@@ -23,6 +23,21 @@ type CreationTask struct {
 	Message        string          `json:"message,omitempty"`
 }
 
+// CanDownload checks task state. A completed video may be delivered before
+// capture, but still needs a valid videoUrl from the original task.
+func (t CreationTask) CanDownload() bool {
+	if t.State != "completed" {
+		return false
+	}
+	switch t.Kind {
+	case "video":
+		return t.BillingState == "captured" || t.BillingState == "held" || t.BillingState == "reconciliation_required"
+	case "image", "tiktok":
+		return t.BillingState == "captured"
+	}
+	return false
+}
+
 func ValidCreationID(id string) bool { return uuidPattern.MatchString(id) }
 
 var creditBudget = regexp.MustCompile(`^(0|[1-9][0-9]{0,14})(\.[0-9])?$`)
@@ -69,7 +84,7 @@ func (c *Client) Creation(ctx context.Context, method, path, id string, body any
 	default:
 		return out, &core.Error{Type: "invalid_response", Message: "未知创作任务状态；停止轮询并保留原任务", OperationID: id}
 	}
-	if out.Kind == "video" && out.State == "completed" && out.BillingState == "captured" {
+	if out.Kind == "video" && out.CanDownload() {
 		var result struct {
 			VideoURL string `json:"videoUrl"`
 		}

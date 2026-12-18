@@ -1,7 +1,7 @@
 ---
 name: lingtu-content-create
 metadata:
-  version: "0.4.17"
+  version: "0.4.18"
 description: AI商品图和视频生成 by 灵途创作。使用灵途创作生成商品图片、带货及 UGC 视频。图片和视频生成走 create，通过统一 Go CLI 调用，不自动发布。
 ---
 
@@ -38,7 +38,7 @@ description: AI商品图和视频生成 by 灵途创作。使用灵途创作生�
 
 ## 视频生成
 
-新视频生成读取 [视频流程与 CLI](references/videos.md)，通过 inspiration videos 获取实时模型、上传参考、持久化请求并单次提交。默认一个视频，模型、比例、时长、分辨率和素材能力按实时目录选择，不沿用旧来源的固定模型或本地偏好。内部填写算力上限，只有 completed/captured 才下载交付。未知结果查询原 ref，不跨来源重提。
+新视频生成读取 [视频流程与 CLI](references/videos.md)，通过 inspiration videos 获取实时模型、上传参考、持久化请求并单次提交。默认一个视频，模型、比例、时长、分辨率和素材能力按实时目录选择，不沿用旧来源的固定模型或本地偏好。内部填写算力上限，视频 completed 且有有效 result.videoUrl 即可下载交付，无需等待扣费。held 和 reconciliation_required 时不把预占金额当作实扣。未知结果查询原 ref，不跨来源重提。
 
 带货策划读 [电商视频流程](references/ecommerce-video-workflow.md)。Wan 模型的提示词可读 [提示词指导](references/wan-prompt-guide.md)，字段及素材能力始终以 create 目录为准。
 
