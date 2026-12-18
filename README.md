@@ -25,27 +25,12 @@ lingtu
 | 商品图片、带货视频生成与参考视频理解（底层 content 命令） | `content` | `lingtuai` | `https://api.ailingtu.com` | `lingtu-content-create` |
 | 小红书链接提取、策划与复刻 | `inspiration images` | `create` | `https://create.ailingtu.cn` | `lingtu-xhs-remake` |
 | TikTok 视频与图文发布 | `publish` | `lingtuai` | `https://api.ailingtu.com` | `lingtu-video-publish` |
-| 灵途拍剪图文领取计划 | `paijian` | `paijian` | `https://paijian.ailingtu.cn` | [`lingtu-paijian-photo-publish`](skills/lingtu-paijian-photo-publish/SKILL.md) |
 | 灵途声音大师：配音、参考音色克隆、音频/视频转文字 | `audio` | `audio` | `https://audio.ailingtu.cn` | `lingtu-audio` |
 | 灵途 AI 导航：公开作品提取和余额 | `content material fetch --system link2`、`balance --system link2` | `link2` | `https://link2.cn` | [`lingtu-link2-media-download`](skills/lingtu-link2-media-download/SKILL.md) |
 
-`create`、`audio`、`link2` 和 `paijian` 使用灵途造物账号中心的设备授权。应用访问和算力扣费分别授权。`lingtuai` 使用独立 Key 与结算。凭据按环境、系统和 origin 隔离，不自动跨产品发送。
+`create`、`audio` 和 `link2` 使用灵途造物账号中心的设备授权。应用访问和算力扣费分别授权。`lingtuai` 使用独立 Key 与结算。凭据按环境、系统和 origin 隔离，不自动跨产品发送。
 
 新版灵途创作的关键词搜索成功扣 1 算力，AI 搜索有结果扣 2 算力，案例读取免费。取下一页时沿用上一页的 `operation_id` 作为 `--request-id`，只改页码；AI 也可使用原 `--search-id`。按来源筛选可用 `--inspiration tk-photo`、`tk-video`、`xhs-photo` 或 `1688`。[灵途创作公开接口](https://create.ailingtu.cn/docs/api.md)
-
-## 灵途拍剪
-
-按需安装图文发布技能。运行登录命令，或在终端的「灵途造物」授权菜单勾选「灵途拍剪」，到账号中心确认这台设备。
-
-```sh
-lingtu skills install paijian --agent codex
-lingtu login --system paijian
-lingtu auth status --system paijian --verify --json
-```
-
-拍剪计划生成领取链接，由发布者领取素材与文案后在目标平台发帖。[拍剪 OpenAPI](https://paijian.ailingtu.cn/docs/openapi.json)
-
-已发布且符合条件的图文可用 `paijian upload --replace-file OLD_FILE_ID` 原位换图。上传后用 `paijian complete` 确认，原领取链接和图片位置继续有效。
 
 ## 灵途 AI 导航
 
@@ -103,7 +88,6 @@ lingtu login                          # 在交互终端选择授权入口及应�
 lingtu login --system create            # 灵途创作：网页设备授权
 lingtu login --system audio           # 声音大师：网页设备授权
 lingtu login --system link2           # 灵途 AI 导航：网页设备授权
-lingtu login --system paijian         # 灵途拍剪：网页设备授权
 lingtu login --systems create,link2   # 在同一个网页授权两个应用
 lingtu login --system lingtuai        # 灵途 AI：网页确认绑定，自动保存独立 Key 并验证
 lingtu status                         # 本地汇总，不联网
@@ -111,9 +95,9 @@ lingtu status --verify                # 逐产品请求只读身份接口
 lingtu auth status --system audio --verify --json
 ```
 
-运行 `lingtu login`，选择「灵途造物」后可勾选灵途创作、声音大师、灵途 AI 导航和灵途拍剪。选好后打开统一账号中心，在同一个网页确认应用列表和当前设备。CLI 会分别保存并验证各应用的凭证，已有有效授权可直接复用。共享算力使用权限仍按应用设置。独立的灵途 AI 在自己的网页登录绑定。
+运行 `lingtu login`，选择「灵途造物」后可勾选灵途创作、声音大师和灵途 AI 导航。选好后打开统一账号中心，在同一个网页确认应用列表和当前设备。CLI 会分别保存并验证各应用的凭证，已有有效授权可直接复用。共享算力使用权限仍按应用设置。独立的灵途 AI 在自己的网页登录绑定。
 
-脚本或 Agent 可用 `--system` 指定一个应用，或用 `--systems create,audio,link2,paijian` 选择多个统一账号应用。加 `--no-browser` 只显示确认链接。非生产环境追加 `--env`。
+脚本或 Agent 可用 `--system` 指定一个应用，或用 `--systems create,audio,link2` 选择多个统一账号应用。加 `--no-browser` 只显示确认链接。非生产环境追加 `--env`。
 
 低层 `auth import` 只保存凭据，需要验证时另执行 `auth status --verify`。不要把 Key 发到聊天或写入命令参数。
 
@@ -247,7 +231,7 @@ lingtu auth status --env development --system create --json
 
 ## Agent 与 Skills
 
-CLI 内嵌八个业务 Skill 和可选的 `lingtu-shared` 公共诊断 Skill：
+CLI 内嵌七个业务 Skill 和可选的 `lingtu-shared` 公共诊断 Skill：
 
 ```sh
 lingtu capabilities --json
@@ -259,7 +243,7 @@ lingtu skills export --directory ./lingtu-skills
 lingtu schema audio speak --json
 ```
 
-技能支持简称 `inspiration/create/publish/audio/xhs-remake/link2-download/paijian/product-references` 或完整名称；未指定技能时不会默认全装，新增能力需要再次明确选择。旧 Python 引导器默认仅安装 CLI，按需安装可用 `--agent codex --skill audio`（可重复指定），全部安装用 `--all-skills`。
+技能支持简称 `inspiration/create/publish/audio/xhs-remake/link2-download/product-references` 或完整名称；未指定技能时不会默认全装，新增能力需要再次明确选择。旧 Python 引导器默认仅安装 CLI，按需安装可用 `--agent codex --skill audio`（可重复指定），全部安装用 `--all-skills`。
 
 图文灵感技能 `0.2.1` 支持批量试做首图、按用户选图续写、逐页与整套验收。普通复刻仍可直接完成整套。商品图默认仅用于本次任务，按用户要求保存到本人产品档案。详见[首图优先的批量复刻](skills/lingtu-content-inspiration/references/remake-v2.md)。
 
@@ -280,6 +264,8 @@ lingtu uninstall --yes --json            # 明确范围后的非交互卸载
 ```
 
 也可用 `--skills-directory <Skills根目录>` 指定宿主。维护命令操作当前程序的真实安装目录；不覆盖其他同名程序、不降级。升级先准备并验证程序与 Skills，再联动切换，失败恢复原状态，上一版程序留作备份。
+
+如果已安装的技能在新版中下架，请先用旧版 `lingtu skills remove <技能名> --agent codex` 移出并备份该技能，再执行 `lingtu update --agent codex`。其他宿主请替换 `codex`。若已升级，可手动将下架的技能目录移出宿主的技能目录。
 
 旧 CLI 首次升级可能仍使用旧 Skill 清单；升级到新版后用 `skills install audio --agent codex` 等命令补装所需能力。升级只同步宿主中已有的业务技能，已移除技能不会自动恢复。Windows preview.18 及更早使用 `lingtu.exe`，首次跨改名升级需使用新版安装器或新版程序 `install`。
 

@@ -22,7 +22,7 @@ import (
 var deviceUserCode = regexp.MustCompile(`^[A-Z2-9]{4}-[A-Z2-9]{4}$`)
 var deviceSecret = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 
-var deviceSystems = []string{"create", "audio", "link2", "paijian"}
+var deviceSystems = []string{"create", "audio", "link2"}
 
 func isDeviceSystem(system string) bool {
 	return slices.Contains(deviceSystems, system)
@@ -309,9 +309,6 @@ func (a *App) singleDeviceLoginResult(result deviceLoginResult) error {
 		message = "已登录 " + label + "。\n"
 	case !result.Verified:
 		message = "设备已授权并安全保存；应用状态暂未确认，请运行 lingtu auth status --system " + result.System + " --verify 检查。\n"
-		if result.Error != nil && result.Error.UpstreamCode == "PRODUCT_ACCOUNT_REQUIRED" {
-			message = "设备已授权并安全保存。" + result.Error.Message + "。\n"
-		}
 		out = map[string]any{"configured": true, "verified": false, "system": result.System}
 	default:
 		if compute, ok := out["compute"].(map[string]any); ok && compute["state"] == "authorization_required" {

@@ -38,7 +38,7 @@ func (a *App) authCommand() *cobra.Command {
 			if a.System == "" {
 				a.System = "create"
 			}
-			if a.System != "create" && a.System != "lingtuai" && a.System != "audio" && a.System != "link2" && a.System != "paijian" {
+			if a.System != "create" && a.System != "lingtuai" && a.System != "audio" && a.System != "link2" {
 				return core.Fail("unsupported", "该系统尚无身份检查接口")
 			}
 			data, err := a.verifyIdentity(cmd.Context())
@@ -53,7 +53,7 @@ func (a *App) authCommand() *cobra.Command {
 		}
 		return a.result(map[string]any{"configured": key != "", "source": source, "verified": false, "system": a.System, "environment": a.Environment, "origin": s.Origin})
 	}}
-	status.Flags().BoolVar(&verify, "verify", false, "通过只读身份接口验证凭证（支持灵途创作、灵途 AI、声音大师、灵途 AI 导航和灵途拍剪）")
+	status.Flags().BoolVar(&verify, "verify", false, "通过只读身份接口验证凭证（支持灵途创作、灵途 AI、声音大师和灵途 AI 导航）")
 	logout := &cobra.Command{Use: "logout", Args: argsN(0), Short: "删除指定产品的本地凭证；环境变量和中心授权需分别撤销", RunE: func(cmd *cobra.Command, args []string) error {
 		s, err := a.authTarget()
 		if err != nil {
@@ -128,9 +128,6 @@ func (a *App) missingCredential(system string) *core.Error {
 	case "link2":
 		err.Message = "尚未完成灵途 AI 导航网页授权"
 		err.Hint = "请执行 lingtu login --system link2" + envFlag
-	case "paijian":
-		err.Message = "尚未配置灵途拍剪凭证"
-		err.Hint = "请执行 lingtu login --system paijian" + envFlag + "，在账号中心确认设备授权"
 	case "lingtuai":
 		err.Message = "尚未配置灵途 AI 凭证，请完成网页登录绑定"
 		err.Hint = "请执行：lingtu login --system lingtuai" + envFlag + "\n按网页提示登录并确认绑定，CLI 会自动保存独立 Key；非生产或自定义 API 须指定 --authorization-origin。手动导入可在 https://ailingtu.com/api-keys 创建 Key，再使用 login --system lingtuai --manual" + envFlag + "；不要把 Key 发到聊天里。"

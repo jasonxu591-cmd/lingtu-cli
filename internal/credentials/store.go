@@ -17,9 +17,6 @@ func EnvName(system string) string {
 	if system == "lingtuai" {
 		return "LINGTUAI_KEY"
 	}
-	if system == "paijian" {
-		return "LINGTU_PAIJIAN_API_KEY"
-	}
 	if system == "create" {
 		return "LINGTU_CLI_KEY"
 	}

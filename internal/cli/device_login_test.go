@@ -52,15 +52,13 @@ func TestBatchDeviceLoginOpensOnePageAndVerifiesEachProduct(t *testing.T) {
 				}
 				completed[system] = true
 				fmt.Fprint(w, `{"state":"completed"}`)
-			case "/api/agent/auth/status", "/api/v1/account/balance", "/api/auth/me":
+			case "/api/agent/auth/status", "/api/v1/account/balance":
 				if r.Header.Get("Authorization") != "Bearer "+key || !completed[system] {
 					t.Error("wrong product credential or handoff order")
 				}
 				switch system {
 				case "link2":
 					fmt.Fprint(w, `{"data":{"points":0,"sharedCredits":{"status":"unauthorized","availableUnits":null}}}`)
-				case "paijian":
-					fmt.Fprint(w, `{"data":{"user":{"id":"fixture","status":"active"}}}`)
 				default:
 					fmt.Fprint(w, `{"verified":true}`)
 				}
@@ -78,42 +76,40 @@ func TestBatchDeviceLoginOpensOnePageAndVerifiesEachProduct(t *testing.T) {
 	createOrigin, _ := ideaSetup(t, gateway("create", "ABCD-2345", createCode, createKey))
 	navigation := httptest.NewServer(gateway("link2", "EFGH-6789", link2Code, link2Key))
 	defer navigation.Close()
-	paijianCode, paijianKey := strings.Repeat("p", 43), "ltak_"+strings.Repeat("j", 43)
-	paijian := httptest.NewServer(gateway("paijian", "JKLM-2345", paijianCode, paijianKey))
-	defer paijian.Close()
 	t.Setenv("LINGTU_TESTING_CREATE_API_KEY", "")
 	t.Setenv("LINGTU_TESTING_LINK2_API_KEY", "")
-	t.Setenv("LINGTU_TESTING_PAIJIAN_API_KEY", "")
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
 	cfg.Environments["testing"]["link2"] = config.System{Origin: navigation.URL}
-	cfg.Environments["testing"]["paijian"] = config.System{Origin: paijian.URL}
 	if err = config.Save(cfg); err != nil {
 		t.Fatal(err)
 	}
-	code, result, stdout, stderr := createInvoke(t, "login", "--systems", "create,link2,paijian", "--no-browser", "--json")
+	code, result, stdout, stderr := createInvoke(t, "login", "--systems", "create,link2", "--no-browser", "--json")
 	if code != 0 || strings.Count(stderr, "/account/cli/authorize?") != 1 ||
-		!strings.Contains(stderr, "code=ABCD-2345&code=EFGH-6789&code=JKLM-2345") ||
-		!strings.Contains(stderr, "灵途拍剪 JKLM-2345") {
+		!strings.Contains(stderr, "code=ABCD-2345&code=EFGH-6789") {
 		t.Fatal(code, stdout, stderr)
 	}
-	for _, value := range []string{createCode, link2Code, paijianCode, createKey, link2Key, paijianKey} {
+	for _, value := range []string{createCode, link2Code, createKey, link2Key} {
 		if strings.Contains(stdout+stderr, value) {
 			t.Fatal("authorization secret leaked")
 		}
 	}
 	data := result["data"].(map[string]any)
-	for i, product := range data["products"].([]any) {
+	products := data["products"].([]any)
+	if len(products) != 2 {
+		t.Fatalf("expected two products, got %d", len(products))
+	}
+	for i, product := range products {
 		row := product.(map[string]any)
-		system := []string{"create", "link2", "paijian"}[i]
+		system := []string{"create", "link2"}[i]
 		if row["system"] != system || row["verified"] != true || row["configured"] != true {
 			t.Fatal(row)
 		}
 	}
 	for _, target := range []struct{ system, origin, key string }{
-		{"create", createOrigin, createKey}, {"link2", navigation.URL, link2Key}, {"paijian", paijian.URL, paijianKey},
+		{"create", createOrigin, createKey}, {"link2", navigation.URL, link2Key},
 	} {
 		key, _, err := credentials.Get("testing", target.system, target.origin)
 		if err != nil || key != target.key {
@@ -122,7 +118,7 @@ func TestBatchDeviceLoginOpensOnePageAndVerifiesEachProduct(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(challenges) != 3 || challenges["create"] != challenges["link2"] || challenges["create"] != challenges["paijian"] || len(completed) != 3 {
+	if len(challenges) != 2 || challenges["create"] != challenges["link2"] || len(completed) != 2 {
 		t.Fatal("requests did not form one completed device login")
 	}
 }
@@ -133,7 +129,7 @@ func TestParseDeviceSystemsRejectsOtherIdentityAndDuplicates(t *testing.T) {
 			t.Fatalf("accepted %q", input)
 		}
 	}
-	if out, err := parseDeviceSystems("link2, create,paijian,audio"); err != nil || !reflect.DeepEqual(out, []string{"link2", "create", "paijian", "audio"}) {
+	if out, err := parseDeviceSystems("link2, create,audio"); err != nil || !reflect.DeepEqual(out, []string{"link2", "create", "audio"}) {
 		t.Fatal(out, err)
 	}
 }

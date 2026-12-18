@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"slices"
 	"strings"
 	"time"
 
@@ -186,9 +185,6 @@ func (a *App) Root() *cobra.Command {
 			Name: "navigation-media", System: "link2", Description: "灵途 AI 导航公开作品与余额",
 			Operations: []string{"content material tiktok-posts", "content material fetch", "content material download", "balance"},
 		})
-	}
-	if !slices.ContainsFunc(a.Capabilities, func(cap Capability) bool { return cap.Name == "paijian-photo-publish" }) {
-		a.Capabilities = append(a.Capabilities, paijianCapability())
 	}
 	root.AddCommand(a.balanceCommand(), a.workspaceCommand(), a.configCommand(), a.authCommand(), a.loginWizardCommand(), a.statusCommand(), a.doctorCommand(), a.capabilitiesCommand(), a.schemaCommand(root), a.skillsCommand(), a.installCommand(), a.updateCommand(), a.uninstallCommand())
 	root.AddCommand(&cobra.Command{Use: "version", Args: argsN(0), Short: "显示版本（支持 --json）", RunE: func(cmd *cobra.Command, args []string) error {

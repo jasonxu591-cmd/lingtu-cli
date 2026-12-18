@@ -277,7 +277,6 @@ SKILL_ALIASES = {
     "audio": "lingtu-audio",
     "xhs-remake": "lingtu-xhs-remake",
     "link2-download": "lingtu-link2-media-download",
-    "paijian": "lingtu-paijian-photo-publish",
     "product-references": "lingtu-product-references",
 }
 
@@ -334,7 +333,7 @@ def _install_skill(cli, agent="auto", directory=None, name="lingtu-content-inspi
         subprocess.run([str(cli), "skills", "export", "--directory", str(exported), "--json"], check=True, capture_output=True, text=True, encoding="utf-8", timeout=30)
         source = exported / name
         if not (source / "SKILL.md").is_file():
-            if name in {"lingtu-content-create", "lingtu-video-publish", "lingtu-audio", "lingtu-xhs-remake", "lingtu-link2-media-download", "lingtu-paijian-photo-publish", "lingtu-product-references"}: return {"state": "unavailable", "name": name}
+            if name in {"lingtu-content-create", "lingtu-video-publish", "lingtu-audio", "lingtu-xhs-remake", "lingtu-link2-media-download", "lingtu-product-references"}: return {"state": "unavailable", "name": name}
             raise ValueError("CLI 未携带业务 Skill")
         def files(root):
             if any(p.is_symlink() for p in root.rglob("*")): raise ValueError("Skill 包含链接，不能自动替换")

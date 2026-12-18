@@ -128,9 +128,6 @@ func Resolve(c Config, env, system string) (System, error) {
 	if s.Origin == "" && env == "production" && system == "link2" {
 		s.Origin = "https://link2.cn"
 	}
-	if s.Origin == "" && env == "production" && system == "paijian" {
-		s.Origin = "https://paijian.ailingtu.cn"
-	}
 	if s.Origin == "" {
 		return s, core.Fail("config", "请先使用 config set 配置此环境的系统地址")
 	}

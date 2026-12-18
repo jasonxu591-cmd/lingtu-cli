@@ -16,7 +16,7 @@ func (a *App) loginWizardCommand() *cobra.Command {
 	cmd := a.loginCommand()
 	browserLogin := cmd.RunE
 	cmd.Short = "选择灵途 AI 或灵途造物授权入口"
-	cmd.Long = "灵途 AI 打开自己的网页确认绑定并自动保存独立 API Key；灵途造物旗下应用在账号中心完成设备授权。灵途 AI 手动导入可使用 --manual（隐藏输入）或 --stdin。登录与应用扣费权限分别确认。\n脚本使用 --system create、audio、link2、paijian 或 lingtuai 选择应用；--systems create,paijian 可在同一网页授权多个统一账号应用。"
+	cmd.Long = "灵途 AI 打开自己的网页确认绑定并自动保存独立 API Key；灵途造物旗下应用在账号中心完成设备授权。灵途 AI 手动导入可使用 --manual（隐藏输入）或 --stdin。登录与应用扣费权限分别确认。\n脚本使用 --system create、audio、link2 或 lingtuai 选择应用；--systems create,audio 可在同一网页授权多个统一账号应用。"
 	var stdin bool
 	var manual bool
 	var reuseFrom string
@@ -42,7 +42,7 @@ func (a *App) loginWizardCommand() *cobra.Command {
 		if a.System == "" {
 			f, ok := a.In.(*os.File)
 			if a.JSON || !ok || !term.IsTerminal(int(f.Fd())) {
-				return core.Invalid("请用 --system 指定应用（create、audio、link2、paijian、lingtuai），或用 --systems 一次授权多个统一账号应用")
+				return core.Invalid("请用 --system 指定应用（create、audio、link2、lingtuai），或用 --systems 一次授权多个统一账号应用")
 			}
 			var selected string
 			var err error
@@ -89,7 +89,7 @@ func (a *App) loginWizardCommand() *cobra.Command {
 			return core.Invalid("网页授权参数不能与手动 Key 绑定组合")
 		}
 		switch a.System {
-		case "create", "link2", "paijian":
+		case "create", "link2":
 			return browserLogin(cmd, args)
 		case "audio":
 			if stdin || reuseFrom != "" {
@@ -144,7 +144,7 @@ func (a *App) loginWizardCommand() *cobra.Command {
 			}
 			return nil
 		default:
-			return core.Invalid("请选择 --system create、audio、link2、paijian 或 lingtuai；其他系统请使用 auth import --system <系统标识>")
+			return core.Invalid("请选择 --system create、audio、link2 或 lingtuai；其他系统请使用 auth import --system <系统标识>")
 		}
 	}
 	return cmd

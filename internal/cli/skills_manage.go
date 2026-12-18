@@ -17,7 +17,6 @@ var skillAliases = map[string]string{
 	"audio":              "lingtu-audio",
 	"xhs-remake":         "lingtu-xhs-remake",
 	"link2-download":     "lingtu-link2-media-download",
-	"paijian":            "lingtu-paijian-photo-publish",
 	"product-references": "lingtu-product-references",
 }
 

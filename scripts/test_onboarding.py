@@ -60,7 +60,7 @@ class OnboardingTests(unittest.TestCase):
         expected = (
             'lingtu-content-inspiration', 'lingtu-content-create', 'lingtu-video-publish',
             'lingtu-audio', 'lingtu-xhs-remake', 'lingtu-link2-media-download',
-            'lingtu-paijian-photo-publish', 'lingtu-product-references',
+            'lingtu-product-references',
         )
 
         def export(args, **kwargs):

@@ -12,7 +12,6 @@ import (
 	audioapi "github.com/jasonxu591-cmd/lingtu-cli/internal/systems/audio"
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/lingtuai"
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/link2"
-	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/paijian"
 	"github.com/spf13/cobra"
 )
 
@@ -41,19 +40,6 @@ func (a *App) verifyConnection(ctx context.Context, c *core.Client, source strin
 	}
 	if a.System == "link2" {
 		if _, err := (link2.Client{API: c}).Balance(ctx); err != nil {
-			return nil, identityVerificationError(err)
-		}
-		return map[string]any{"configured": true, "verified": true, "system": a.System, "environment": a.Environment, "source": source}, nil
-	}
-	if a.System == "paijian" {
-		if err := (paijian.Client{API: c}).Verify(ctx); err != nil {
-			failure := core.Classify(err)
-			if failure.UpstreamCode == "PRODUCT_ACCOUNT_REQUIRED" {
-				diagnostic := *failure
-				diagnostic.Type = "config"
-				diagnostic.Message = "请先在灵途拍剪网站完成一次统一登录，再验证设备授权"
-				return nil, identityVerificationError(&diagnostic)
-			}
 			return nil, identityVerificationError(err)
 		}
 		return map[string]any{"configured": true, "verified": true, "system": a.System, "environment": a.Environment, "source": source}, nil
@@ -151,8 +137,6 @@ func authorizedApplication(system string) string {
 		return "灵途声音大师"
 	case "link2":
 		return "灵途 AI 导航"
-	case "paijian":
-		return "灵途拍剪"
 	}
 	return "灵途创作"
 }
