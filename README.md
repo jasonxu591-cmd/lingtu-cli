@@ -2,11 +2,11 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.59](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.59)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.60](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.60)。命令名为 `lingtu`。
 
 ## 终端主菜单
 
-主菜单顶部显示当前账号和创作工作区。「账号与余额」展示灵途 AI 独立点数、创作工作区余额、声音大师个人钱包，以及灵途 AI 导航的站内积分和共享算力。创作余额按当前选择的工作区查询，未登录、网络异常和工作区失效会单独标记。
+主菜单顶部显示当前账号和灵途代做工作区。「账号与余额」展示灵途 AI 独立点数、灵途代做工作区余额、声音大师个人钱包，以及灵途 AI 导航的站内积分和共享算力。灵途代做余额按当前选择的工作区查询，未登录、网络异常和工作区失效会单独标记。
 
 直接输入 `lingtu` 即可进入主菜单：登录、切换工作区、刷新全部产品账号和余额。操作结束后返回菜单，输入 `q` 退出。登录继续使用灵途 AI / 灵途造物两个入口；切换工作区保留唯一自动选择、多个编号选择的规则。
 
@@ -30,7 +30,7 @@ lingtu
 
 `create`、`audio` 和 `link2` 使用灵途造物账号中心的设备授权。应用访问和算力扣费分别授权。`lingtuai` 使用独立 Key 与结算。凭据按环境、系统和 origin 隔离，不自动跨产品发送。
 
-新版灵途创作的关键词搜索成功扣 1 算力，AI 搜索有结果扣 2 算力，案例读取免费。取下一页时沿用上一页的 `operation_id` 作为 `--request-id`，只改页码；AI 也可使用原 `--search-id`。按来源筛选可用 `--inspiration tk-photo`、`tk-video`、`xhs-photo` 或 `1688`。[灵途创作公开接口](https://create.ailingtu.cn/docs/api.md)
+新版灵途代做的关键词搜索成功扣 1 算力，AI 搜索有结果扣 2 算力，案例读取免费。取下一页时沿用上一页的 `operation_id` 作为 `--request-id`，只改页码；AI 也可使用原 `--search-id`。按来源筛选可用 `--inspiration tk-photo`、`tk-video`、`xhs-photo` 或 `1688`。[灵途代做公开接口](https://create.ailingtu.cn/docs/api.md)
 
 ## 灵途 AI 导航
 
@@ -85,7 +85,7 @@ CLI 核心命令及原生 `install/update/uninstall` 无需 Go、Node、Python �
 
 ```sh
 lingtu login                          # 在交互终端选择授权入口及应用
-lingtu login --system create            # 灵途创作：网页设备授权
+lingtu login --system create            # 灵途代做：网页设备授权
 lingtu login --system audio           # 声音大师：网页设备授权
 lingtu login --system link2           # 灵途 AI 导航：网页设备授权
 lingtu login --systems create,link2   # 在同一个网页授权两个应用
@@ -95,7 +95,7 @@ lingtu status --verify                # 逐产品请求只读身份接口
 lingtu auth status --system audio --verify --json
 ```
 
-运行 `lingtu login`，选择「灵途造物」后可勾选灵途创作、声音大师和灵途 AI 导航。选好后打开统一账号中心，在同一个网页确认应用列表和当前设备。CLI 会分别保存并验证各应用的凭证，已有有效授权可直接复用。共享算力使用权限仍按应用设置。独立的灵途 AI 在自己的网页登录绑定。
+运行 `lingtu login`，选择「灵途造物」后可勾选灵途代做、声音大师和灵途 AI 导航。选好后打开统一账号中心，在同一个网页确认应用列表和当前设备。CLI 会分别保存并验证各应用的凭证，已有有效授权可直接复用。共享算力使用权限仍按应用设置。独立的灵途 AI 在自己的网页登录绑定。
 
 脚本或 Agent 可用 `--system` 指定一个应用，或用 `--systems create,audio,link2` 选择多个统一账号应用。加 `--no-browser` 只显示确认链接。非生产环境追加 `--env`。
 
@@ -103,9 +103,9 @@ lingtu auth status --system audio --verify --json
 
 Windows 上若 Codex 和普通 PowerShell 的授权表现不同，先在两个会话分别运行 `lingtu auth status --system create --json`（不加 `--verify`），对比 `configured`、`source` 和 `origin`。生产环境中 `source: environment` 表示使用 `LINGTU_CLI_KEY`，`keychain` 表示系统凭证库，`none` 表示未找到本地凭证。仅在宿主支持安全注入时把 Key 注入目标进程；否则从能够访问凭证的普通 PowerShell 运行。
 
-从 preview.39 起，验证成功也报告实际 `source`，灵途创作成功结果的 `system` 统一为 `create`（旧调用方请将曾收到的 `idea` 迁移为 `create`）。失败可查看 stderr 上的 JSON：`CREDENTIAL_STORE_READ_FAILED` 表示无法读取凭证库；`CREDENTIAL_NOT_CONFIGURED` 表示未找到凭证；`CREDENTIAL_STORE_WRITE_FAILED` 表示写入失败。凭证库错误在可获取时附带数字 `windows_error_code`，不输出底层错误文本；`stage: identity_verify` 表示已进入身份校验，结合 `type` 判断网络或鉴权失败。若网页已确认而保存失败，不要在同一会话反复扫码；先核对账号中心是否留下未使用设备，再按错误提示切换到普通 PowerShell。读取成功或找不到记录不保证随后能写入。
+从 preview.39 起，验证成功也报告实际 `source`，灵途代做成功结果的 `system` 统一为 `create`（旧调用方请将曾收到的 `idea` 迁移为 `create`）。失败可查看 stderr 上的 JSON：`CREDENTIAL_STORE_READ_FAILED` 表示无法读取凭证库；`CREDENTIAL_NOT_CONFIGURED` 表示未找到凭证；`CREDENTIAL_STORE_WRITE_FAILED` 表示写入失败。凭证库错误在可获取时附带数字 `windows_error_code`，不输出底层错误文本；`stage: identity_verify` 表示已进入身份校验，结合 `type` 判断网络或鉴权失败。若网页已确认而保存失败，不要在同一会话反复扫码；先核对账号中心是否留下未使用设备，再按错误提示切换到普通 PowerShell。读取成功或找不到记录不保证随后能写入。
 
-同一统一 Key 可以分别授权灵途创作与声音大师，但仅在用户明确选择时执行 `lingtu login --system audio --reuse-from create`，不会自动复用。
+同一统一 Key 可以分别授权灵途代做与声音大师，但仅在用户明确选择时执行 `lingtu login --system audio --reuse-from create`，不会自动复用。
 
 `status` 区分未登录、已配置未验证、已验证和检查失败。JSON 中的 `ready` 在未带 `--verify` 时仅表示本地配置就绪；验证模式还应检查逐产品 `verified`。汇总成功输出时退出 0，即使某产品验证失败；需要单产品失败退出码时使用 `auth status --system <系统> --verify`。
 
@@ -132,7 +132,7 @@ lingtu schema inspiration images submit --json
 
 分类查询和案例读取免费，搜索按模式结算。成功结果包含 `operation_id` 与 `result`；Markdown 在普通模式输出正文，在 JSON 模式放入 `data.content`。
 
-创作大师工作区按本机环境与 origin 保存；网页切换工作区不会改变 CLI。运行下列命令即可选择工作区：只有一个可用工作区时自动选中，多个时在终端显示编号菜单，可输入 q 取消。首次生成或提取尚未选择工作区时，也会进入同一流程：
+灵途代做工作区按本机环境与 origin 保存；网页切换工作区不会改变 CLI。运行下列命令即可选择工作区：只有一个可用工作区时自动选中，多个时在终端显示编号菜单，可输入 q 取消。首次生成或提取尚未选择工作区时，也会进入同一流程：
 
 ```sh
 lingtu switch
@@ -150,7 +150,7 @@ lingtu workspace current
 
 ### 灵途 AI 创作
 
-`lingtu-content-create` Skill 默认商品图片流程已改走灵途创作 `create` 的 `inspiration images`，见[图片创作流程](skills/lingtu-content-create/references/images.md)。新视频生成也改走 `create` 的 `inspiration videos`，见[视频创作流程](skills/lingtu-content-create/references/videos.md)。该 Skill 只负责图片和视频生成，使用 create 登录。底层 `content image/video` 命令保留独立来源能力与旧任务恢复用途，Skill 不以它们作为生成失败回退。
+`lingtu-content-create` Skill 默认商品图片流程已改走灵途代做 `create` 的 `inspiration images`，见[图片创作流程](skills/lingtu-content-create/references/images.md)。新视频生成也改走 `create` 的 `inspiration videos`，见[视频创作流程](skills/lingtu-content-create/references/videos.md)。该 Skill 只负责图片和视频生成，使用 create 登录。底层 `content image/video` 命令保留独立来源能力与旧任务恢复用途，Skill 不以它们作为生成失败回退。
 
 来源标识 `lingtuai`，生产默认 `https://api.ailingtu.com`，独立 Key 在 https://ailingtu.com/api-keys 管理，通过 `x-api-key` 发送；不使用账号中心设备授权，不套用共享算力充值流程。环境变量优先于按环境、系统和 origin 绑定的系统凭证库。`auth status` 默认仅本地检查；追加 `--verify` 通过 GET /v1/user/info 验证 Key，不提交生成。`lingtu login --system lingtuai` 和 `auth login --system lingtuai` 默认打开灵途 AI 的 `/binduser` 页面，用户确认后匿名查询 `/v1/apiKeyBind/check`，自动保存独立 Key 并验证；低层 `auth import` 仍仅保存。手动隐藏导入用 `login --system lingtuai --manual`，`--stdin` 保持兼容。该绑定不使用账号中心设备协议。
 
@@ -225,7 +225,7 @@ lingtu auth status --env development --system create --json
 
 环境变量优先于操作系统凭证库。非生产使用 `LINGTU_<ENV>_<SYSTEM>_API_KEY`，大写并将连字符替换为下划线，例如 `LINGTU_DEVELOPMENT_AUDIO_API_KEY`，不继承生产变量。旧 `LINGTU_API_KEY` 已停用。
 
-缺少环境变量且凭证库也没有对应来源凭证时，业务命令返回 authentication（退出码 3）：灵途创作提示 `lingtu login --system create` 网页授权；灵途 AI 提示执行 `lingtu login --system lingtuai` 网页绑定，确认后自动保存并验证。非生产环境的恢复命令保留对应 `--env`。普通模式直接展示提示，JSON 模式放在 `error.hint` 中并返回 `error.service`；CLI 不自动启动授权或发送业务请求。
+缺少环境变量且凭证库也没有对应来源凭证时，业务命令返回 authentication（退出码 3）：灵途代做提示 `lingtu login --system create` 网页授权；灵途 AI 提示执行 `lingtu login --system lingtuai` 网页绑定，确认后自动保存并验证。非生产环境的恢复命令保留对应 `--env`。普通模式直接展示提示，JSON 模式放在 `error.hint` 中并返回 `error.service`；CLI 不自动启动授权或发送业务请求。
 
 凭证库条目绑定环境、系统和 origin，不降级到明文文件。`auth logout` 仅删除本地凭据，不清除环境变量或撤销远端授权。`LINGTU_CONFIG_DIR` 可覆盖配置和任务记录目录，必须使用绝对路径。
 

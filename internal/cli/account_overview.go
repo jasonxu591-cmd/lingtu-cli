@@ -74,7 +74,7 @@ func (a *App) productOverview(ctx context.Context) []productOverview {
 	return rows
 }
 func overviewFailure(system string, local bool, err error) productOverview {
-	label := map[string]string{"lingtuai": "灵途 AI", "create": "创作", "audio": "声音大师", "link2": "灵途 AI 导航"}[system]
+	label := map[string]string{"lingtuai": "灵途 AI", "create": "灵途代做", "audio": "声音大师", "link2": "灵途 AI 导航"}[system]
 	state, message := "unavailable", "暂时无法确认（网络或服务异常）"
 	if local {
 		state, message = "unconfigured", "未登录或本机凭证不可用"
@@ -99,7 +99,7 @@ func overviewFailure(system string, local bool, err error) productOverview {
 		out.text = fmt.Sprintf("%s账号：%s\n%s", label, message, renderLink2Balance(link2.Balance{}))
 	}
 	if system == "create" {
-		out.text += "当前工作区：未确认\n创作扣费组织：未确认\n"
+		out.text += "当前工作区：未确认\n灵途代做扣费组织：未确认\n"
 	}
 	return out
 }
@@ -188,12 +188,12 @@ func (a *App) createOverview(ctx context.Context) productOverview {
 		out.State = "verified"
 		out.AccountName = list.Account.Nickname
 		out.AccountID = list.Account.Subject
-		out.text = fmt.Sprintf("创作账号：%q（账号中心 ID %s）\n", out.AccountName, out.AccountID)
+		out.text = fmt.Sprintf("灵途代做账号：%q（账号中心 ID %s）\n", out.AccountName, out.AccountID)
 	} else {
-		out.text = "创作账号：已授权，账号资料暂不可用\n"
+		out.text = "灵途代做账号：已授权，账号资料暂不可用\n"
 	}
 	if c.HTTP.Organization == "" {
-		out.text += "当前工作区：尚未选择\n创作扣费组织：尚未选择，请从菜单切换工作区\n创作余额：未确认\n"
+		out.text += "当前工作区：尚未选择\n灵途代做扣费组织：尚未选择，请从菜单切换工作区\n灵途代做余额：未确认\n"
 		return out
 	}
 	for _, w := range list.Items {
@@ -206,13 +206,13 @@ func (a *App) createOverview(ctx context.Context) productOverview {
 		wallet, err := c.WorkspaceWallet(ctx, w.ID)
 		if w.Personal || wallet.Source == "personal" {
 			out.BillingSource = "account-center-personal-wallet"
-			out.text += "创作扣费来源：账号中心个人共享算力\n"
+			out.text += "灵途代做扣费来源：账号中心个人共享算力\n"
 		} else {
-			out.text += fmt.Sprintf("创作扣费组织：%q（%s，组织钱包）\n", w.Name, w.ID)
+			out.text += fmt.Sprintf("灵途代做扣费组织：%q（%s，组织钱包）\n", w.Name, w.ID)
 		}
 		if err != nil {
 			out.BalanceState = "unavailable"
-			out.text += "创作余额：未确认（余额查询失败）\n"
+			out.text += "灵途代做余额：未确认（余额查询失败）\n"
 			return out
 		}
 		out.BalanceState = wallet.Status
@@ -220,14 +220,14 @@ func (a *App) createOverview(ctx context.Context) productOverview {
 			out.BalanceState = "ready"
 			out.Available = *wallet.Available
 			out.Frozen = *wallet.Frozen
-			out.text += fmt.Sprintf("创作余额：可用算力：%s；冻结算力：%s\n", out.Available, out.Frozen)
+			out.text += fmt.Sprintf("灵途代做余额：可用 %s 算力，冻结 %s 算力\n", out.Available, out.Frozen)
 		} else {
 			out.text += renderWorkspaceBalance(wallet)
 		}
 		return out
 	}
 	out.BalanceState = "invalid_selection"
-	out.text += "当前工作区：原选择已失效\n创作扣费组织：未确认，请重新选择工作区\n创作余额：未确认\n"
+	out.text += "当前工作区：原选择已失效\n灵途代做扣费组织：未确认，请重新选择工作区\n灵途代做余额：未确认\n"
 	return out
 }
 

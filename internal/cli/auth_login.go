@@ -138,5 +138,5 @@ func authorizedApplication(system string) string {
 	case "link2":
 		return "灵途 AI 导航"
 	}
-	return "灵途创作"
+	return "灵途代做"
 }

@@ -26,10 +26,10 @@ func (a *App) skillsCommand() *cobra.Command {
 		}
 		descriptions := map[string]string{
 			"lingtu-content-inspiration":  "图文灵感发现和复刻",
-			"lingtu-content-create":       "AI商品图和视频生成 by 灵途创作",
+			"lingtu-content-create":       "AI商品图和视频生成 by 灵途代做",
 			"lingtu-video-publish":        "TikTok 视频与图文发布",
 			"lingtu-audio":                "配音、转文字与字幕",
-			"lingtu-xhs-remake":           "爆款小红书图文改写 by 灵途创作",
+			"lingtu-xhs-remake":           "爆款小红书图文改写 by 灵途代做",
 			"lingtu-link2-media-download": "全平台媒体内容下载 by 灵途 AI 导航",
 			"lingtu-product-references":   "灵途商品参考图整理",
 			"lingtu-shared":               "公共诊断（可单独导出）",

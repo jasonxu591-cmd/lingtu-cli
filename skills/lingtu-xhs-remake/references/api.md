@@ -1,4 +1,4 @@
-# 灵途创作 CLI 约定
+# 灵途代做 CLI 约定
 
 全部业务通过 Go CLI 的 inspiration 命令，来源 https://create.ailingtu.cn，系统标识 create；认证与工作区见 [认证](auth.md)。
 

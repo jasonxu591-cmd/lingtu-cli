@@ -1,4 +1,4 @@
-# 视频创作：灵途创作
+# 视频创作：灵途代做
 
 来源 create / https://create.ailingtu.cn。协议依据 [视频生成指南](https://create.ailingtu.cn/docs/video-generation.md) 与 [OpenAPI](https://create.ailingtu.cn/docs/openapi.json)。视频生成用 inspiration videos。
 

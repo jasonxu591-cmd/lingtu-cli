@@ -80,7 +80,7 @@ func (a *App) characterCommands() *cobra.Command {
 
 func (a *App) privateCreateMediaDownload(parent, asset string, fetch func(*create.Client, context.Context, string, string) ([]byte, error)) *cobra.Command {
 	var output string
-	cmd := &cobra.Command{Use: "download <" + parent + "> <" + asset + ">", Args: argsN(2), Short: "从灵途创作保存私有素材，无覆盖", RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "download <" + parent + "> <" + asset + ">", Args: argsN(2), Short: "从灵途代做保存私有素材，无覆盖", RunE: func(cmd *cobra.Command, args []string) error {
 		if output == "" {
 			return core.Invalid("必须提供 --output")
 		}

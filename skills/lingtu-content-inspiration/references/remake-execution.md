@@ -88,7 +88,7 @@ python3 WORKFLOW prepare --job <内部目录> --page 1 --response-file <本页pr
 
 ## 整套批量提交与查询（默认路径）
 
-开始逐页 prepare 前先选择本次创作工作区。用随包检查工具确认 CLI 支持 `inspiration images batches prepare`。把同一工作区中最多 20 个相互独立的已准备页面提交到一个服务端任务组。
+开始逐页 prepare 前先选择本次灵途代做工作区。用随包检查工具确认 CLI 支持 `inspiration images batches prepare`。把同一工作区中最多 20 个相互独立的已准备页面提交到一个服务端任务组。
 
 ```sh
 python3 <Skill目录>/scripts/remake_batch.py submit --resolution 1K --job <内部目录> --cli <CLI绝对路径> --env <同一环境>

@@ -31,7 +31,7 @@ func (a *App) audioLogin(cmd *cobra.Command, stdin bool, reuse string) error {
 	}
 	if reuse == "" && !stdin && !a.JSON {
 		if f, ok := a.In.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
-			fmt.Fprintf(a.Err, "灵途声音大师绑定地址：%s\n绑定方式：\n  1. 复用已绑定的灵途创作统一 Key（会发送到当前 Audio 地址）\n  2. 隐藏输入新的统一 Key\n输入1或2，q取消：", target.Origin)
+			fmt.Fprintf(a.Err, "灵途声音大师绑定地址：%s\n绑定方式：\n  1. 复用已绑定的灵途代做统一 Key（会发送到当前 Audio 地址）\n  2. 隐藏输入新的统一 Key\n输入1或2，q取消：", target.Origin)
 			selection, e := readUnifiedAppSelection(a.In)
 			if e != nil {
 				return e
@@ -58,7 +58,7 @@ func (a *App) audioLogin(cmd *cobra.Command, stdin bool, reuse string) error {
 			return e
 		}
 		if key == "" {
-			return core.Fail("authentication", "当前环境没有可复用的灵途创作Key")
+			return core.Fail("authentication", "当前环境没有可复用的灵途代做统一 Key")
 		}
 		if e = credentials.Set(a.Environment, "audio", target.Origin, key); e != nil {
 			return e

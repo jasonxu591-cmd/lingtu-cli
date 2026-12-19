@@ -73,7 +73,7 @@ func TestRunTerminalMultiChoiceKeepsCursorAndRedrawsInPlace(t *testing.T) {
 	indices, err := runTerminalMultiChoice(
 		context.Background(),
 		"选择本次授权的应用 · 回车切换选中状态",
-		[]string{"灵途创作", "灵途声音大师", "灵途 AI 导航"},
+		[]string{"灵途代做", "灵途声音大师", "灵途 AI 导航"},
 		func(n int) string { return fmt.Sprintf("打开授权网页（已选 %d 项）", n) },
 		readByte,
 		&out,
@@ -105,7 +105,7 @@ func TestRunTerminalMultiChoiceRequiresAtLeastOneSelection(t *testing.T) {
 	indices, err := runTerminalMultiChoice(
 		context.Background(),
 		"选择本次授权的应用 · 回车切换选中状态",
-		[]string{"灵途创作", "灵途声音大师", "灵途 AI 导航"},
+		[]string{"灵途代做", "灵途声音大师", "灵途 AI 导航"},
 		func(n int) string { return fmt.Sprintf("打开授权网页（已选 %d 项）", n) },
 		readByte,
 		&out,
@@ -140,7 +140,7 @@ func TestRunTerminalMultiChoiceToggleAllAndFooter(t *testing.T) {
 	indices, err := runTerminalMultiChoice(
 		context.Background(),
 		"选择本次授权的应用 · 回车切换选中状态",
-		[]string{"灵途创作", "灵途声音大师", "灵途 AI 导航"},
+		[]string{"灵途代做", "灵途声音大师", "灵途 AI 导航"},
 		func(n int) string { return fmt.Sprintf("打开授权网页（已选 %d 项）", n) },
 		readByte,
 		&out,

@@ -57,7 +57,7 @@ func (a *App) imageBatchCommands() *cobra.Command {
 			org = a.CreateOrganization
 		}
 		if !create.ValidOrganization(org) {
-			return core.Invalid("先选择创作工作区，或显式传 --organization")
+			return core.Invalid("先选择灵途代做工作区，或显式传 --organization")
 		}
 		ref := tasks.Reference{Environment: a.Environment, System: "create", Capability: imageBatchCapability.Name,
 			Origin: c.Origin, Organization: org, ID: request.RequestID, Count: len(request.Items)}

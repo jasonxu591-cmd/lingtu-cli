@@ -29,7 +29,7 @@ lingtu schema inspiration products images upload --json
 python3 <Skill目录>/scripts/setup_cli.py --ensure --capability inspiration --require-command inspiration products images upload
 ```
 
-以下命令复用灵途创作的现有登录和系统凭证库，不读取凭证内容、不索取明文 Key、不改用 Cookie。非生产须显式配置 origin，所有命令带同一 `--env development`；localhost 文档链接不是授权使用生产凭证。
+以下命令复用灵途代做的现有登录和系统凭证库，不读取凭证内容、不索取明文 Key、不改用 Cookie。非生产须显式配置 origin，所有命令带同一 `--env development`；localhost 文档链接不是授权使用生产凭证。
 
 ```sh
 lingtu inspiration products list --json
@@ -55,7 +55,7 @@ lingtu inspiration products document save <product-id> --file <本地Markdown> -
 lingtu inspiration products images download <product-id> <material-id> --output <本地目标路径> --json
 ```
 
-保存提交全文。只在用户要求保存或更新档案时调用，从最新产品详情读取 `document.revision`；409 时重读并核对，再决定如何合并或保存。下载使用详情中的素材 ID，CLI 在已配置的灵途创作地址完成鉴权并保存原图。私有下载结果按用户本次素材授权使用，生成通常直接用临时参考链接。
+保存提交全文。只在用户要求保存或更新档案时调用，从最新产品详情读取 `document.revision`；409 时重读并核对，再决定如何合并或保存。下载使用详情中的素材 ID，CLI 在已配置的灵途代做地址完成鉴权并保存原图。私有下载结果按用户本次素材授权使用，生成通常直接用临时参考链接。
 
 ## 将档案图片接入生成
 

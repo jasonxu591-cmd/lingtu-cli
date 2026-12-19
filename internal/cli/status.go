@@ -35,7 +35,7 @@ func (a *App) statusCommand() *cobra.Command {
 			return err
 		}
 		selected := a.System
-		allProducts := [][2]string{{"create", "灵途创作"}, {"lingtuai", "灵途 AI"}, {"audio", "声音大师"}, {"link2", "灵途 AI 导航"}}
+		allProducts := [][2]string{{"create", "灵途代做"}, {"lingtuai", "灵途 AI"}, {"audio", "声音大师"}, {"link2", "灵途 AI 导航"}}
 		products := make([][2]string, 0, len(allProducts))
 		for _, product := range allProducts {
 			if selected != "" && selected != product[0] {

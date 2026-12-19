@@ -200,7 +200,7 @@ func readUnifiedAppSelection(in io.Reader) (string, error) {
 	case "2", "audio":
 		return "audio", nil
 	default:
-		return "", core.Invalid("无效选择，请输入 1（灵途创作）或 2（灵途声音大师）")
+		return "", core.Invalid("无效选择，请输入 1（灵途代做）或 2（灵途声音大师）")
 	}
 }
 

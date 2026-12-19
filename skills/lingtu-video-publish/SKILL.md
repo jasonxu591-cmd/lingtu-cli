@@ -1,7 +1,7 @@
 ---
 name: lingtu-video-publish
 metadata:
-  version: "0.4.13"
+  version: "0.4.14"
 description: TikTok 视频与图文批量发布 by 灵途 AI。根据素材和要求直接展示账号、文案、商品与当地发布时间，用户确认后提交并查询结果。支持带货和不带货视频/图文。不生成排期表或方案文件，不用于内容生成。
 license: Apache-2.0
 ---
@@ -12,7 +12,7 @@ license: Apache-2.0
 
 首次使用运行本 Skill 的 `scripts/setup_cli.py --check --capability video-publish --require-command publish preview --json`；缺少或不兼容时使用同一工具的 --ensure，复用返回的 CLI 绝对路径。Windows 使用 py -3，PowerShell 调用带引号路径时加 `&`。尚未发布所需能力、验签失败或已有程序损坏时说明实际障碍，不反复重装或绕过校验。
 
-只检查灵途 AI 凭证，不要求先授权灵途创作。使用同一 `lingtuai` 来源（默认 https://api.ailingtu.com）、`LINGTUAI_KEY` 与系统凭证库；已有创作 Key 直接复用。不读取 LINGTU_CLI_KEY 或旧 LINGTU_API_KEY，不使用网页登录令牌。先运行 auth status --system lingtuai --json；缺凭证按 [安装与配置回复](references/setup-response.md) 使用新版 CLI 发起灵途 AI 网页绑定，展示真实链接并等待确认。
+只检查灵途 AI 凭证，不要求先授权灵途代做。使用同一 `lingtuai` 来源（默认 https://api.ailingtu.com）、`LINGTUAI_KEY` 与系统凭证库；已有灵途 AI Key 直接复用。不读取 LINGTU_CLI_KEY 或旧 LINGTU_API_KEY，不使用网页登录令牌。先运行 auth status --system lingtuai --json；缺凭证按 [安装与配置回复](references/setup-response.md) 使用新版 CLI 发起灵途 AI 网页绑定，展示真实链接并等待确认。
 
 下文 lingtu 指实际 CLI。业务接口由 Go 适配器调用；随包 Python 处理素材、排期和校验，通过当前 CLI 请求固定 /v1 接口，不自行读取 Key 或发 HTTP。不绕过 CLI、切换其他 API 源或回退 /admin。接口合同见 [API 参考](references/api.md)，场景设置及管理见 [发布设置与管理](references/migrated-workflow.md)。未确认开放的接口遇到404/403按实际错误处理，不宣称全部已联调。
 

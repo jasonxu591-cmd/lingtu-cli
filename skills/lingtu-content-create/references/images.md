@@ -1,4 +1,4 @@
-# 图片创作：灵途创作
+# 图片创作：灵途代做
 
 来源固定 create / https://create.ailingtu.cn，使用 inspiration 命令，不使用 content image 或灵途 AI 图片偏好。业务请求统一走 Go CLI。
 
@@ -28,7 +28,7 @@ image.json 示例中的占位值必须替换为目录返回的真实规格：
 }
 ```
 
-本地参考图先上传，保持顺序；明确素材用途，不上传明确私密图片。已有灵途创作私有产品图片须先通过 inspiration products images reference-url 获取限时参考 URL，不能把私有 imageUrl 直接传给模型。默认只生成一个结果，用户需要多张时遵守模型 n 限制并计算总价，不擅自增加变体或返工。仅确认服务端明确失败后，才按用户意图决定返工；超时、断网、未知结果只查询原 ref，不换 UUID 重提。
+本地参考图先上传，保持顺序；明确素材用途，不上传明确私密图片。已有灵途代做私有产品图片须先通过 inspiration products images reference-url 获取限时参考 URL，不能把私有 imageUrl 直接传给模型。默认只生成一个结果，用户需要多张时遵守模型 n 限制并计算总价，不擅自增加变体或返工。仅确认服务端明确失败后，才按用户意图决定返工；超时、断网、未知结果只查询原 ref，不换 UUID 重提。
 
 completed 且 billingState=captured 后下载。reconciliation_required 停止交付并请平台核对。下载目录先创建，结果 .img 按真实格式查看，转换 JPG 时实际转码，保留原始图。下载失败只恢复下载，不新建付费任务。图片完成不等于发布，不自动投稿。
 

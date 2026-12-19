@@ -17,11 +17,11 @@ var coverIDPattern = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-5[a-f0-9]{3}-[
 func (a *App) coverPushCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use: "push-cover <操作>", Args: argsN(1),
-		Short: "读取标准输入 JSON，用创作 API Key 推送封面、范式或查询同步状态",
+		Short: "读取标准输入 JSON，用灵途代做 API Key 推送封面、范式或查询同步状态",
 	}
 	command.AddCommand(a.coverDeleteCommand())
 	var origin string
-	command.Flags().StringVar(&origin, "origin", "", "图片开发预期的创作服务 origin")
+	command.Flags().StringVar(&origin, "origin", "", "图片开发预期的灵途代做服务地址")
 	command.RunE = func(cmd *cobra.Command, args []string) error {
 		switch args[0] {
 		case "import", "pattern-import", "pattern-attach":
@@ -63,10 +63,10 @@ func (a *App) coverConnection(origin string) (*core.Client, error) {
 	}
 	target, err := url.Parse(client.Origin)
 	if err != nil || client.Origin != origin {
-		return nil, core.Invalid("灵途 CLI 的创作地址必须与图片开发配置一致")
+		return nil, core.Invalid("灵途 CLI 配置的灵途代做地址必须与图片开发配置一致")
 	}
 	if a.Environment == "production" && client.Origin != coverProductionOrigin {
-		return nil, core.Invalid("图片开发的 production 环境须使用正式创作地址")
+		return nil, core.Invalid("图片开发的 production 环境须使用灵途代做正式地址")
 	}
 	if a.Environment == "development" && (target.Scheme != "http" || target.Hostname() != "127.0.0.1" || target.Port() == "") {
 		return nil, core.Invalid("图片开发的 development 环境须使用本机联调地址")
@@ -119,7 +119,7 @@ func (a *App) coverDeleteCommand() *cobra.Command {
 			return a.result(receipt)
 		},
 	}
-	command.Flags().StringVar(&origin, "origin", "", "图片开发服务地址，生产环境默认使用灵途创作正式地址")
+	command.Flags().StringVar(&origin, "origin", "", "图片开发服务地址，生产环境默认使用灵途代做正式地址")
 	command.Flags().BoolVar(&confirm, "confirm", false, "确认永久删除该封面")
 	return command
 }

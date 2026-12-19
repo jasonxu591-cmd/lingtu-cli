@@ -144,7 +144,7 @@ func readMainMenuTerminalLine(ctx context.Context, in *os.File) (string, error) 
 }
 func (a *App) balanceCommand() *cobra.Command {
 	var all bool
-	cmd := &cobra.Command{Use: "balance", Args: argsN(0), Short: "查看创作工作区或灵途 AI 导航余额；--all 查看各产品", RunE: func(cmd *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "balance", Args: argsN(0), Short: "查看灵途代做工作区或灵途 AI 导航余额；--all 查看各产品", RunE: func(cmd *cobra.Command, _ []string) error {
 		if all {
 			snapshot := a.productOverview(cmd.Context())
 			if !a.JSON {
@@ -193,7 +193,7 @@ func (a *App) balanceCommand() *cobra.Command {
 		}
 		return core.Fail("forbidden", "所选工作区已停用或你已无权访问，请运行 lingtu switch")
 	}}
-	cmd.Flags().BoolVar(&all, "all", false, "查看灵途 AI、创作、声音大师和灵途 AI 导航的账号与余额")
+	cmd.Flags().BoolVar(&all, "all", false, "查看灵途 AI、灵途代做、声音大师和灵途 AI 导航的账号与余额")
 	return cmd
 }
 

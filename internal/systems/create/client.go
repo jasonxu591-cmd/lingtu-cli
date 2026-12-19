@@ -236,13 +236,13 @@ func meteredError(err error, operationID, origin string) error {
 	e.Retryable = false
 	switch e.UpstreamCode {
 	case "ORGANIZATION_INSUFFICIENT_BALANCE":
-		e.Hint = "所选团队工作区算力不足，请在灵途创作的工作区钱包处理"
+		e.Hint = "所选团队工作区算力不足，请在灵途代做的工作区钱包处理"
 		return e
 	case "INSUFFICIENT_BALANCE":
 		e.Hint = "个人共享算力不足，请在账号中心处理"
 		return e
 	case "SPEND_NOT_AUTHORIZED":
-		e.Hint = "请在账号中心为灵途创作单独开通共享算力使用权限"
+		e.Hint = "请在账号中心为灵途代做单独开通共享算力使用权限"
 		return e
 	case "SEARCH_RECONCILIATION_REQUIRED":
 		e.Hint = "原搜索的结果或结算待核对；保留原 request-id"
@@ -253,9 +253,9 @@ func meteredError(err error, operationID, origin string) error {
 	}
 	switch e.Type {
 	case "authentication":
-		e.Hint = "请在账号中心检查用户 API Key 是否有效并授权灵途创作"
+		e.Hint = "请在账号中心检查用户 API Key 是否有效并授权灵途代做"
 	case "authorization":
-		e.Hint = "请先通过网页登录灵途创作关联账号，业务权限由产品判断"
+		e.Hint = "请先通过网页登录灵途代做关联账号，业务权限由产品判断"
 	case "quota":
 		if e.Quota != nil || e.UpstreamCode == "QUOTA_EXCEEDED" {
 			e.Hint = "本站 Agent 额度不足，请等待额度重置或查看会员方案"
