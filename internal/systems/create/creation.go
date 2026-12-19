@@ -63,9 +63,9 @@ func (c *Client) UploadCreationMedia(ctx context.Context, name string, data []by
 	}
 	return out, nil
 }
-func (c *Client) CreationModels(ctx context.Context) (json.RawMessage, error) {
+func (c *Client) CreationModels(ctx context.Context, tier string) (json.RawMessage, error) {
 	var out json.RawMessage
-	err := c.HTTP.JSON(ctx, "GET", "/api/agent/creation/models", nil, &out)
+	err := c.HTTP.JSON(ctx, "GET", modelCatalogPath("models", tier), nil, &out)
 	return out, err
 }
 func (c *Client) Creation(ctx context.Context, method, path, id string, body any) (CreationTask, error) {
@@ -102,4 +102,12 @@ func (c *Client) Creation(ctx context.Context, method, path, id string, body any
 		}
 	}
 	return out, nil
+}
+
+func modelCatalogPath(endpoint, tier string) string {
+	path := "/api/agent/creation/" + endpoint
+	if tier != "" {
+		path += "?priceTier=" + url.QueryEscape(tier)
+	}
+	return path
 }

@@ -50,11 +50,15 @@ lingtu inspiration extract submit 'https://www.douyin.com/note/REPLACE_POST_ID' 
 # 微信公众号图文：结果仍须为完整1～20张图片
 lingtu inspiration extract submit 'https://mp.weixin.qq.com/s/REPLACE_ARTICLE_ID' --request-id '<持久化UUID>' --json
 lingtu inspiration images models --json
+lingtu inspiration images models --price-tier economy --json
+lingtu inspiration videos models --price-tier balanced --json
 lingtu inspiration images submit --resolution 1K --request-file ./image-request.json --request-id '<持久化UUID>' --max-credits "$IMAGE_CREDIT_CAP" --json
 lingtu inspiration tasks get '<ref>' --request-timeout 5m --json
 lingtu inspiration tasks wait '<ref>' --request-timeout 5m --json
 lingtu inspiration tasks download '<图片任务ref>' --directory ./outputs --json
 ```
+
+图片和视频的 `models` 命令支持 `--price-tier`，可选 `economy`（费用优先）、`balanced`（均衡）或 `quality`（效果优先）。省略时返回全部档位。服务端按规格筛选，同一模型可能出现在多个档位。没有匹配规格时列表为空。提交任务时使用目录中的具体规格，不传 `priceTier`。
 
 IMAGE_CREDIT_CAP 由调用方按模型目录的规格、折后单价和张数计算。提取每次 10 算力。一次 POST /api/agent/creation/tasks 由服务端内部报价、预占共享算力，按实际交付结算，明确失败释放。任务引用绑定环境、系统、origin；本机索引先保存再请求。重复提交只查询原任务，超时/未知状态不换引用重做。等待每 15 秒查询，默认最多 30 分钟，超时不取消。
 

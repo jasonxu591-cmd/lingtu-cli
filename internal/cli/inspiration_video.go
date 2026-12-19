@@ -7,17 +7,7 @@ import (
 
 func (a *App) creationVideoCommands() *cobra.Command {
 	root := &cobra.Command{Use: "videos", Short: "灵途创作视频；规格和价格以实时目录为准"}
-	root.AddCommand(&cobra.Command{Use: "models", Args: argsN(0), RunE: func(cmd *cobra.Command, args []string) error {
-		c, err := a.createClient(true)
-		if err != nil {
-			return err
-		}
-		out, err := c.VideoModels(cmd.Context())
-		if err != nil {
-			return err
-		}
-		return a.result(out)
-	}})
+	root.AddCommand(a.creationModelsCommand("video"))
 	var kind string
 	upload := &cobra.Command{Use: "upload <file>", Args: argsN(1), Short: "上传视频或音频参考；图片使用 images upload", RunE: func(cmd *cobra.Command, args []string) error {
 		limit := int64(100 << 20)

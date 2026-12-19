@@ -10,9 +10,9 @@ import (
 )
 
 // VideoModels returns the server catalogue; model-specific limits remain authoritative there.
-func (c *Client) VideoModels(ctx context.Context) (json.RawMessage, error) {
+func (c *Client) VideoModels(ctx context.Context, tier string) (json.RawMessage, error) {
 	var out json.RawMessage
-	if err := c.HTTP.JSON(ctx, "GET", "/api/agent/creation/video-models", nil, &out); err != nil {
+	if err := c.HTTP.JSON(ctx, "GET", modelCatalogPath("video-models", tier), nil, &out); err != nil {
 		return nil, err
 	}
 	var catalog struct {

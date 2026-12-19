@@ -261,3 +261,44 @@ func TestExtractionObjectImagesAndCaptionSurviveSubmitGetAndDownload(t *testing.
 		})
 	}
 }
+
+func TestCreationModelPriceTiers(t *testing.T) {
+	for _, kind := range []string{"images", "videos"} {
+		t.Run(kind, func(t *testing.T) {
+			path := "/api/agent/creation/models"
+			if kind == "videos" {
+				path = "/api/agent/creation/video-models"
+			}
+			_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != "GET" || r.URL.Path != path {
+					t.Errorf("unexpected %s %s", r.Method, r.URL)
+				}
+				fmt.Fprintf(w, `{"items":[],"videos":[],"query":%q,"priceTiers":[{"value":"economy"}]}`, r.URL.RawQuery)
+			})
+			base := []string{"inspiration", kind, "models", "--json"}
+			for _, tier := range []string{"", "economy", "balanced", "quality"} {
+				args := base
+				want := ""
+				if tier != "" {
+					args = append(args, "--price-tier", tier)
+					want = "priceTier=" + tier
+				}
+				code, result, _, stderr := createInvoke(t, args...)
+				if code != 0 {
+					t.Fatal(code, stderr)
+				}
+				data := result["data"].(map[string]any)
+				if data["query"] != want || data["priceTiers"] == nil {
+					t.Fatal(data)
+				}
+			}
+			before := len(calls())
+			for _, flags := range [][]string{{"--price-tier="}, {"--price-tier", "cheap"}, {"--price-tier", "economy,quality"}, {"--price-tier", "quality", "--price-tier", "quality"}} {
+				code, _, _, stderr := createInvoke(t, append(base, flags...)...)
+				if code != 2 || len(calls()) != before {
+					t.Fatal(flags, code, stderr)
+				}
+			}
+		})
+	}
+}

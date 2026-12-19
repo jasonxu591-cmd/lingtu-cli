@@ -201,17 +201,7 @@ func (a *App) creationCommands(root *cobra.Command) {
 		}
 		return a.result(media)
 	}})
-	images.AddCommand(&cobra.Command{Use: "models", Args: argsN(0), RunE: func(cmd *cobra.Command, args []string) error {
-		c, err := a.createClient(true)
-		if err != nil {
-			return err
-		}
-		v, err := c.CreationModels(cmd.Context())
-		if err != nil {
-			return err
-		}
-		return a.result(v)
-	}}, a.creationPrepareCommand("image", false), a.creationPrepareCommand("image", true))
+	images.AddCommand(a.creationModelsCommand("image"), a.creationPrepareCommand("image", false), a.creationPrepareCommand("image", true))
 	images.AddCommand(a.imageBatchCommands())
 	taskRoot := &cobra.Command{Use: "tasks", Short: "创作任务；引用绑定原系统、环境与地址"}
 	var budget, requestFile, kind, resolution string
@@ -363,4 +353,38 @@ func (a *App) creationCommands(root *cobra.Command) {
 		taskRoot.AddCommand(cmd)
 	}
 	root.AddCommand(extract, images, a.creationVideoCommands(), taskRoot)
+}
+
+func (a *App) creationModelsCommand(kind string) *cobra.Command {
+	var tiers []string
+	cmd := &cobra.Command{Use: "models", Short: "查询模型与规格，默认返回全部档位", Args: argsN(0), RunE: func(cmd *cobra.Command, args []string) error {
+		var tier string
+		if len(tiers) > 1 {
+			return core.Invalid("--price-tier 只能指定一次")
+		}
+		if len(tiers) == 1 {
+			tier = tiers[0]
+			switch tier {
+			case "economy", "balanced", "quality":
+			default:
+				return core.Invalid("--price-tier 须为 economy、balanced 或 quality")
+			}
+		}
+		c, err := a.createClient(true)
+		if err != nil {
+			return err
+		}
+		var out json.RawMessage
+		if kind == "video" {
+			out, err = c.VideoModels(cmd.Context(), tier)
+		} else {
+			out, err = c.CreationModels(cmd.Context(), tier)
+		}
+		if err != nil {
+			return err
+		}
+		return a.result(out)
+	}}
+	cmd.Flags().StringArrayVar(&tiers, "price-tier", nil, "按规格筛选档位 `tier`，仅可指定一次，可选 economy（费用优先）、balanced（均衡）、quality（效果优先）")
+	return cmd
 }
