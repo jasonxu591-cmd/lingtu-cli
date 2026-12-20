@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -25,6 +26,10 @@ func publishCapability() Capability {
 	for _, spec := range publishCommands {
 		operations = append(operations, strings.Join(spec.Path, " "))
 	}
+	for name := range lingtuai.PublicOperations {
+		operations = append(operations, "api "+name)
+	}
+	sort.Strings(operations)
 	return Capability{Name: "video-publish", System: "lingtuai", Description: "TikTok 视频与图文排期、方案审核、确认发布、任务与云草稿管理", Operations: operations, Command: func(a *App) *cobra.Command { return a.publishCommand() }}
 }
 func (a *App) publishCommand() *cobra.Command {
@@ -71,7 +76,7 @@ func (a *App) publishCommand() *cobra.Command {
 			}
 		}
 	}
-	root.AddCommand(a.publishRequestCommand(), a.publishUploadCommand(false), a.publishUploadCommand(true))
+	root.AddCommand(a.publicAPICommand(), a.publishRequestCommand(), a.publishUploadCommand(false), a.publishUploadCommand(true))
 	return root
 }
 func (a *App) runPublishEngine(cmd *cobra.Command, spec publishCommandSpec, positionals []string) error {
@@ -233,7 +238,7 @@ func (a *App) publishRequestCommand() *cobra.Command {
 		return a.result(out)
 	}}
 	cmd.Flags().StringVar(&method, "method", "GET", "固定接口方法")
-	cmd.Flags().StringVar(&path, "path", "", "固定 /v1 接口路径")
+	cmd.Flags().StringVar(&path, "path", "", "已登记的接口路径")
 	cmd.Flags().BoolVar(&confirm, "confirm", false, "明确执行写操作")
 	return cmd
 }
@@ -267,7 +272,7 @@ func (a *App) publishUploadCommand(cover bool) *cobra.Command {
 		return a.result(v)
 	}}
 	cmd.Flags().StringVar(&file, "file", "", "本地素材路径")
-	cmd.Flags().StringVar(&account, "account-id", "", "封面关联账号主键")
+	cmd.Flags().StringVar(&account, "account-id", "", "封面关联的 creatorId")
 	cmd.Flags().BoolVar(&confirm, "confirm", false, "允许上传素材")
 	return cmd
 }

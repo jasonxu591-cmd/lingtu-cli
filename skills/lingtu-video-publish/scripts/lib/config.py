@@ -5,12 +5,12 @@ from __future__ import annotations
 
 DEFAULT_BASE_URL = "https://api.ailingtu.com"
 
-FILE_PRESIGN_PATH = "/v1/file/presign"
-FILE_CONFIRM_PATH = "/v1/file/confirm"
-CREATOR_PAGE_LIST_PATH = "/v1/creatorAccount/pageList"
-POST_CREATE_PATH = "/v1/creator/post/create"
-PRODUCT_SHOP_LIST_PATH = "/v1/creator/tiktokshop/product/listByShop"
-PRODUCT_SHOWCASE_LIST_PATH = "/v1/creator/tiktokshop/product/listByShowcase"
+FILE_PRESIGN_PATH = "/openapi/file/presign"
+FILE_CONFIRM_PATH = "/openapi/file/confirm"
+CREATOR_PAGE_LIST_PATH = "/openapi/creatorAccount/pageList"
+POST_CREATE_PATH = "/openapi/creatorPost/create"
+PRODUCT_SHOP_LIST_PATH = "/openapi/tiktokshop/creatorAccount/product/listByShop"
+PRODUCT_SHOWCASE_LIST_PATH = "/openapi/tiktokshop/creatorAccount/product/listByShowcase"
 
 SUPPORTED_PLATFORMS = ("tiktok_shop", "tiktok_business")
 PLATFORM_LABELS = {"tiktok_shop": "TikTok Shop (带货)", "tiktok_business": "TikTok (不带货)"}

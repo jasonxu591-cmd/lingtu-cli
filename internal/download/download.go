@@ -28,25 +28,32 @@ func URL(raw string) error {
 	}
 	return nil
 }
+func PublicAddresses(ctx context.Context, host string) ([]net.IPAddr, error) {
+	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	if err != nil {
+		failure := core.Fail("network", "文件域名解析失败")
+		core.DescribeHTTPFailure(err, failure)
+		return nil, failure
+	}
+	if len(ips) == 0 {
+		return nil, core.Fail("network", "文件域名无地址")
+	}
+	for _, v := range ips {
+		if !PublicIP(v.IP) {
+			return nil, &core.Error{Type: "network", Code: "HTTP_ADDRESS_BLOCKED", Message: "文件域名解析到内网地址"}
+		}
+	}
+	return ips, nil
+}
 func Client() *http.Client {
 	t := &http.Transport{DisableCompression: true, TLSHandshakeTimeout: 15 * time.Second, ResponseHeaderTimeout: 30 * time.Second, DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 		host, port, err := net.SplitHostPort(address)
 		if err != nil {
 			return nil, core.Fail("network", "下载地址无效")
 		}
-		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+		ips, err := PublicAddresses(ctx, host)
 		if err != nil {
-			failure := core.Fail("network", "下载域名解析失败")
-			core.DescribeHTTPFailure(err, failure)
-			return nil, failure
-		}
-		if len(ips) == 0 {
-			return nil, core.Fail("network", "下载域名无地址")
-		}
-		for _, v := range ips {
-			if !PublicIP(v.IP) {
-				return nil, &core.Error{Type: "network", Code: "HTTP_ADDRESS_BLOCKED", Message: "下载域名解析到内网地址"}
-			}
+			return nil, err
 		}
 		d := net.Dialer{Timeout: 15 * time.Second}
 		return d.DialContext(ctx, network, net.JoinHostPort(ips[0].IP.String(), port))

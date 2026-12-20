@@ -118,14 +118,14 @@ def command_creators(args: argparse.Namespace) -> None:
         keyword = args.username.strip().lower()
         items = [i for i in items if keyword in (i.get("username") or "").lower()]
 
-    # 标注图文能力，便于筛选（服务端 hasPhotoPermission 筛过则均为 true）
+    # 标注图文能力，便于筛选
     for item in items:
         can_photo, _ = creator_can_publish_photo({
             "username": item.get("username") or "",
             "authSource": item.get("authSource") or "",
             "permissions": extract_permissions(item),
         })
-        item["canPublishPhoto"] = can_photo if not has_photo else True
+        item["canPublishPhoto"] = can_photo
 
     if args.format == "json":
         print_json({"creators": items, "total": len(items)})
@@ -216,7 +216,7 @@ def _command_publish_locked(args: argparse.Namespace, batch=None) -> None:
                     "row": row,
                     "errors": [
                         f"未找到可发图文的 TikTok Shop 达人：{username}"
-                        f"（需 authSource=TikTok Shop 且 hasPhotoPermission / {PHOTO_SHOPPABLE_PERMISSION}）"
+                        f"（需 authSource=TikTok Shop 且具有权限 {PHOTO_SHOPPABLE_PERMISSION}）"
                     ],
                 })
                 continue
@@ -245,9 +245,9 @@ def _command_publish_locked(args: argparse.Namespace, batch=None) -> None:
             key = (row["platform"], row["creator_username"].lower())
             if key not in config_cache:
                 info = resolve_creator_batch([row["creator_username"]], platform=row["platform"])[0].get(key[1])
-                if not info or not info.get("id"):
-                    raise SystemExit("达人未授权或缺少账号主键，无法读取发布配置")
-                config_cache[key] = get_publish_config(info["id"])
+                if not info or not info.get("creatorId"):
+                    raise SystemExit("达人未授权或缺少 creatorId，无法读取发布配置")
+                config_cache[key] = get_publish_config(info["creatorId"])
             options = settings_from_config(options, config_cache[key], row["platform"], _row_media_type(row))
         row["_options"] = options
         validate_scenario(options, row["platform"], _row_media_type(row))
@@ -433,7 +433,7 @@ def _command_publish_locked(args: argparse.Namespace, batch=None) -> None:
 
             cover = None
             if row["_options"].get("coverFile"):
-                cover = upload_cover(creator_info["id"], _resolve_media_path(folder, row["_options"]["coverFile"]))
+                cover = upload_cover(creator_info["creatorId"], _resolve_media_path(folder, row["_options"]["coverFile"]))
             if row["_options"].get("publishImmediately"):
                 scheduled_at = int(time.time() * 1000)
                 scheduled_tz = tz_str or None
@@ -795,11 +795,10 @@ def command_products_search(args: argparse.Namespace) -> None:
     if not creator_info:
         raise SystemExit(f"未找到创作者账号：{username}")
 
-    # 商品接口 id 为账号表整数主键，不是 creatorId（长字符串）
-    account_id = (creator_info.get("id") or "").strip()
+    account_id = (creator_info.get("creatorId") or "").strip()
     if not account_id:
         raise SystemExit(
-            f"创作者 {username} 缺少账号 id（pageList 的 id 字段），无法查询店铺/橱窗商品"
+            f"创作者 {username} 缺少 creatorId，无法查询店铺/橱窗商品"
         )
 
     if source == "shop":
@@ -874,9 +873,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--has-photo-permission",
         action="store_true",
-        help="仅拉取有带货图文权限的账号（查询参数 hasPhotoPermission=true）。",
+        help="按达人授权权限筛选可发布带货图文的账号。",
     )
-    p.add_argument("--page-size", type=int, default=200, help="每页数量。")
+    p.add_argument("--page-size", type=int, default=100, help="每页数量。")
     add_format_argument(p, default="json")
     p.set_defaults(func=command_creators)
 

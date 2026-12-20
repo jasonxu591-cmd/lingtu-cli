@@ -254,7 +254,8 @@ func snapshot(dest string) (map[string]string, error) {
 		ext := filepath.Ext(path)
 		skillMetadata := strings.HasPrefix(filepath.ToSlash(path), "skills/") &&
 			strings.HasSuffix(filepath.ToSlash(path), "/agents/openai.yaml")
-		if !skillMetadata && path != "go.mod" && path != "go.sum" && d.Name() != "LICENSE" && ext != ".go" && ext != ".md" && ext != ".py" && ext != ".sh" {
+		catalog := filepath.ToSlash(path) == "internal/systems/lingtuai/openapi_catalog.json"
+		if !catalog && !skillMetadata && path != "go.mod" && path != "go.sum" && d.Name() != "LICENSE" && ext != ".go" && ext != ".md" && ext != ".py" && ext != ".sh" {
 			return nil
 		}
 		b, e := os.ReadFile(path)

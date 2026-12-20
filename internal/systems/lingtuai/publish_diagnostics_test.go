@@ -22,7 +22,7 @@ func TestPublishRetainsSanitizedDiagnosticsWithoutReplaying(t *testing.T) {
 				w.WriteHeader(status)
 				fmt.Fprint(w, `{"code":8123,"message":"商品发布被拒绝 apiKey=other-secret Bearer session-secret https://files.example/x?signature=signed-secret ai-test-key","data":{"token":"private-body"}}`)
 			})
-			_, err := c.Publish(context.Background(), "POST", "/v1/creator/post/create", map[string]any{
+			_, err := c.Publish(context.Background(), "POST", "/openapi/creatorPost/create", map[string]any{
 				"businessId": "4678855", "businessType": "VIDEO", "creatorId": "creator", "title": "Caption", "platform": "TIKTOK_SHOP", "mediaType": "VIDEO",
 			})
 			if err == nil {
@@ -50,7 +50,7 @@ func TestPublishDiagnosticMsgFallbackAndUnsafeRequestID(t *testing.T) {
 		w.Header().Set("X-Request-ID", "ai-test-key")
 		fmt.Fprint(w, `{"code":901,"msg":"账号权限不足"}`)
 	})
-	_, err := c.Publish(context.Background(), "POST", "/v1/creator/post/cancel", map[string]any{"postId": "p"})
+	_, err := c.Publish(context.Background(), "POST", "/openapi/creatorPost/cancel", map[string]any{"postId": "p"})
 	e := core.Classify(err)
 	if e.UpstreamMessage != "账号权限不足" || e.RequestID != "" || e.HTTPStatus != 200 {
 		t.Fatalf("%+v", e)

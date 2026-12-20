@@ -16,6 +16,11 @@ func PublishOperationFor(method, path string) (string, PublishOperation, error) 
 			return name, op, nil
 		}
 	}
+	for name, op := range PublicOperations {
+		if !op.Multipart && op.Method == method && op.Path == path {
+			return name, op.PublishOperation, nil
+		}
+	}
 	return "", PublishOperation{}, core.Invalid("未接入此发布接口；不会回退 admin 或其他地址")
 }
 func ValidatePublish(method, path string, params map[string]any) error {
@@ -130,7 +135,7 @@ func publishQuery(params map[string]any) (string, error) {
 	return out.Encode(), nil
 }
 
-// Publish sends exactly one request to a registered /v1 endpoint. Mutations
+// Publish sends exactly one request to a registered endpoint. Mutations
 // require explicit confirmation at the CLI boundary and are never retried.
 func (c *Client) Publish(ctx context.Context, method, path string, params map[string]any) (map[string]any, error) {
 	if e := ValidatePublish(method, path, params); e != nil {
@@ -205,7 +210,7 @@ func (c *Client) Publish(ctx context.Context, method, path string, params map[st
 		if len(data) == 0 {
 			data = json.RawMessage("null")
 		}
-		if name == "create" {
+		if name == "create-creator-post" {
 			var created struct {
 				PostID json.RawMessage `json:"postId"`
 			}

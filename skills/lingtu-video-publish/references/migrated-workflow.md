@@ -1,6 +1,6 @@
 # 网页发布能力在 Skill 中的使用
 
-所有路径统一 `/v1`，只用 x-api-key。迁移依据 app.ailingtu 的请求类型及发布参数构造；前端代码未修改，也未迁移前端登录令牌、会员弹窗或短信校验。服务端权限与额度仍由接口判定。不宣称未联调的路径已在服务端开放。
+达人查询、商品、音乐、封面、素材及发布任务按灵途 AI OpenAPI 1.14.0 接入。草稿、额度和 AI 排期等扩展沿用各自的固定路径。业务请求使用 x-api-key，预签名 PUT 单独发送。
 
 ## 发布场景
 
@@ -11,7 +11,7 @@
 | tiktok_business | video | 不带货，商用配乐与两个音量、地域、互动、品牌声明、AI标识、封面 |
 | tiktok_business | photo | 不带货不带货图文，隐私、评论、品牌声明、选曲或自动配乐、地域 |
 
-先 creators 查询当前平台的授权账号。普通与不带货账号不按国家筛选；图文仅 Shop 查询需要 hasPhotoPermission。不带货图文仅 JPG/JPEG/WEBP，每张≤10MB、1～15张，不沿用Shop图片格式名单。
+先 creators 查询当前平台的授权账号。普通与不带货账号不按国家筛选；图文仅 Shop 按返回的带货图文权限筛选。不带货图文仅 JPG/JPEG/WEBP，每张≤10MB、1～15张，不沿用Shop图片格式名单。
 
 ## 选曲与试听
 
@@ -71,7 +71,7 @@ Agent 根据对话将设置直接放入每条的 publish_options 对象，不要
 
 不带货图文允许 privacyLevel、autoAddMusic、disableComment、brandContentToggle、brandOrganicToggle、musicInfo（无音量）、locationInfo。Login Kit 普通账号已移除；不带货视频使用 tiktok_business，账号查询使用 authSource=TIKTOK_BUSINESS_ACCOUNT_API。先询问排期和时区；只有用户明确选择立即发布后才加 publishImmediately=true，预览仍展示已确认的时区。不得默认立即发布或推断时区。
 
-封面上传时自动使用该账号主键和 returnCoverFileId=true；封面文件也进入内容指纹。上传后传coverFileId，Shop额外传photoUri对应的coverUri。封面与截帧互斥。
+封面上传时自动使用该达人的 creatorId和 returnCoverFileId=true；封面文件也进入内容指纹。上传后传coverFileId，Shop额外传photoUri对应的coverUri。封面与截帧互斥。
 
 非带货发布前读取账号发布配置，不允许不在列表中的隐私范围；账号已禁止互动时必须保持禁用。视频时长由服务端验证，本地不读取时长、不比较账号时长上限，也不依赖ffprobe。文案保持用户原文，带货≤4000，非带货≤2000；只有购物车标题继续限制标点/表情与30字符。
 
@@ -96,7 +96,7 @@ lingtu publish posts stats --params '{"pageSize":20,"pageNumber":1}'
 lingtu publish posts daily --params '{"pageSize":20,"pageNumber":1}'
 ```
 
-更新参数需要 postId/title/scheduledAt/scheduledTz；配置结构采用服务端原生 tiktokShop/tiktokShopPhoto/tiktok/tiktokBusiness/tiktokBusinessPhoto，先detail读取并保留未修改配置，不直接发送 preview 的简化设置对象。主素材不替换，修改图片/视频要另做新方案，并先处理旧任务。重排参数示例：`{"postIds":["p1"],"durationHours":6}`；展示成功数量与failedList，不能把部分失败报成全部成功。
+更新参数需要 postId/title/scheduledAt/scheduledTz；配置结构采用更新接口的 tiktokshop、tiktok、tiktokBusiness 或 tiktokBusinessPhoto 字段，先detail读取并保留未修改配置，不直接发送 preview 的简化设置对象。主素材不替换，修改图片/视频要另做新方案，并先处理旧任务。重排参数示例：`{"postIds":["p1"],"durationHours":6}`；展示成功数量与failedList，不能把部分失败报成全部成功。
 
 所有POST默认只展示请求；确认后加--confirm，不能自动重试提交类操作。posts submit 是重新提交同一服务端任务，不要新建一条来替代失败重提。取消、修改、重排后刷新status；先前预览不代表服务端更新后状态。可用delete删除失败/取消记录，bind-video/to-library沿用网页相同参数合同。
 

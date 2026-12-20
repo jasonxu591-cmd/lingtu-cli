@@ -403,15 +403,15 @@ class ApiPaginationTests(unittest.TestCase):
     def test_creator_pages_preserve_filters(self):
         with mock.patch.object(api, '_request_json', side_effect=[
             {'data': {'list': [{'username': 'a'}], 'totalPages': 2}},
-            {'data': {'list': [{'username': 'b'}], 'totalPages': 2}},
+            {'data': {'list': [{'username': 'b', 'authSource':'TIKTOK_SHOP_CREATOR', 'permissions':['PHOTO_SHOPPABLE_PERMISSION_PRODUCT']}], 'totalPages': 2}},
         ]) as request:
             result = api.list_creator_accounts(platform='tiktok_shop', has_photo_permission=True)
-            self.assertEqual(len(result['data']['list']), 2)
+            self.assertEqual([item['username'] for item in result['data']['list']], ['b'])
             self.assertEqual(request.call_count, 2)
-            self.assertEqual(request.call_args.kwargs['query_params']['hasPhotoPermission'], 'true')
+            self.assertNotIn('hasPhotoPermission', request.call_args.kwargs['query_params'])
 
     def test_product_title_reads_next_page_by_id(self):
-        with mock.patch.object(api, 'resolve_creator_id', return_value={'id': '10'}), \
+        with mock.patch.object(api, 'resolve_creator_id', return_value={'creatorId': 'gid'}), \
              mock.patch.object(api, 'list_shop_products', side_effect=[
                  {'data': {'products': [{'id': 'wrong', 'title': 'Wrong'}], 'nextPageToken': 'next'}},
                  {'data': {'products': [{'id': 'p1', 'title': 'Correct'}]}},

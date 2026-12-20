@@ -233,7 +233,7 @@ class MediaTypeInferenceTests(unittest.TestCase):
 
 
 class PhotoPermissionTests(unittest.TestCase):
-    def test_list_creator_accounts_sends_has_photo_permission(self) -> None:
+    def test_list_creator_accounts_filters_photo_locally(self) -> None:
         captured: dict = {}
 
         def fake_request(method, path, query_params=None, **kwargs):
@@ -251,7 +251,7 @@ class PhotoPermissionTests(unittest.TestCase):
 
         with mock.patch.object(api_module, "_request_json", side_effect=fake_request):
             api_module.list_creator_accounts(has_photo_permission=True)
-        self.assertEqual(captured["query"].get("hasPhotoPermission"), "true")
+        self.assertNotIn("hasPhotoPermission", captured["query"])
         self.assertEqual(captured["method"], "GET")
 
     def test_is_tiktok_shop_auth_source(self) -> None:

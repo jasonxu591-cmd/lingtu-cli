@@ -3,20 +3,23 @@ package lingtuai
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"io"
 	"mime"
 	"net/http"
+	"net/http/httptrace"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
-	"github.com/jasonxu591-cmd/lingtu-cli/internal/download"
 )
 
 type File struct {
@@ -48,39 +51,58 @@ func (c *Client) Upload(ctx context.Context, path string) (File, error) {
 		contentType = "application/octet-stream"
 	}
 	var signed struct {
-		ID        int64  `json:"fileId"`
-		URL       string `json:"url"`
-		UploadURL string `json:"uploadUrl"`
-		New       *bool  `json:"isNew"`
+		ID        json.Number `json:"fileId"`
+		URL       string      `json:"url"`
+		UploadURL string      `json:"uploadUrl"`
+		New       *bool       `json:"isNew"`
 	}
 	started := time.Now()
-	if e = c.call(ctx, "POST", "/v1/file/presign", map[string]any{"fileName": filepath.Base(path), "contentType": contentType, "size": info.Size(), "hash": hex.EncodeToString(h.Sum(nil))}, &signed); e != nil {
+	if e = c.call(ctx, "POST", "/openapi/file/presign", map[string]any{"fileName": filepath.Base(path), "contentType": contentType, "size": info.Size(), "hash": hex.EncodeToString(h.Sum(nil))}, &signed); e != nil {
 		return out, uploadFailure(e, "upload_presign", 0, started)
 	}
-	if signed.ID <= 0 || !mediaURL(signed.URL) || signed.New == nil {
+	fileID, idErr := signed.ID.Int64()
+	if idErr != nil || fileID <= 0 || !mediaURL(signed.URL) || signed.New == nil {
 		return out, uploadFailure(core.Fail("invalid_response", "上传签名缺少 fileId、url 或 isNew"), "upload_presign", 0, started)
 	}
-	out = File{signed.ID, signed.URL}
+	out = File{fileID, signed.URL}
 	if !*signed.New {
 		return out, nil
 	}
 	if !mediaURL(signed.UploadURL) {
-		return out, uploadFailure(core.Fail("invalid_response", "上传地址必须为 HTTPS"), "upload_presign", signed.ID, started)
+		return out, uploadFailure(core.Fail("invalid_response", "上传地址必须为 HTTPS"), "upload_presign", fileID, started)
 	}
 	req, e := http.NewRequestWithContext(ctx, "PUT", signed.UploadURL, f)
 	if e != nil {
-		return out, uploadFailure(core.Fail("invalid_response", "上传地址无效"), "upload_presign", signed.ID, started)
+		return out, uploadFailure(core.Fail("invalid_response", "上传地址无效"), "upload_presign", fileID, started)
 	}
 	req.ContentLength = info.Size()
 	req.Header.Set("Content-Type", contentType)
 	// Dedicated public-network transport: no business credentials or redirects.
-	client := download.Client()
+	client := &http.Client{Transport: storageTransport{proxy: http.ProxyFromEnvironment}}
 	if c.StorageHTTP != nil {
 		copy := *c.StorageHTTP
 		client = &copy
 	}
 	client.Timeout = c.API.HTTP.Timeout
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	var putPhase atomic.Pointer[string]
+	setPhase := func(phase string) { putPhase.Store(&phase) }
+	setPhase("建立上传连接")
+	trace := &httptrace.ClientTrace{
+		TLSHandshakeStart: func() { setPhase("上传 TLS 握手") },
+		TLSHandshakeDone: func(_ tls.ConnectionState, err error) {
+			if err == nil {
+				setPhase("建立上传连接")
+			}
+		},
+		GotConn: func(httptrace.GotConnInfo) { setPhase("传输文件") },
+		WroteRequest: func(info httptrace.WroteRequestInfo) {
+			if info.Err == nil {
+				setPhase("等待上传响应")
+			}
+		},
+	}
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace))
 	started = time.Now()
 	resp, e := client.Do(req)
 	if e != nil {
@@ -98,16 +120,19 @@ func (c *Client) Upload(ctx context.Context, path string) (File, error) {
 			failure.Code, failure.Message = transportError.Code, "上传域名解析超时"
 		default:
 			core.DescribeHTTPFailure(e, failure)
+			if failure.Code == "HTTP_TIMEOUT" {
+				failure.Message = *putPhase.Load() + "超时"
+			}
 		}
-		return out, uploadFailure(failure, "upload_put", signed.ID, started)
+		return out, uploadFailure(failure, "upload_put", fileID, started)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return out, uploadFailure(storageResponseFailure(resp, c.API.Key), "upload_put", signed.ID, started)
+		return out, uploadFailure(storageResponseFailure(resp, c.API.Key), "upload_put", fileID, started)
 	}
 	started = time.Now()
-	if e = c.call(ctx, "POST", "/v1/file/confirm", map[string]any{"fileId": signed.ID}, nil); e != nil {
-		return out, uploadFailure(e, "upload_confirm", signed.ID, started)
+	if e = c.call(ctx, "POST", "/openapi/file/confirm", map[string]any{"fileId": fileID}, nil); e != nil {
+		return out, uploadFailure(e, "upload_confirm", fileID, started)
 	}
 	return out, nil
 }

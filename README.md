@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.60](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.60)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.61](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.61)。命令名为 `lingtu`。
 
 ## 终端主菜单
 
@@ -174,6 +174,8 @@ lingtu content video tasks download '<返回的ref>' --output /absolute/result.m
 支持带货视频、带货图文、不带货视频和不带货图文。不带货使用 Business 授权账号；与内容生成共用 `lingtuai` 凭据。
 
 ```sh
+lingtu publish api --help
+lingtu publish api get-spark-ads-authorization-status --help
 lingtu publish creators --platform tiktok_business --json
 lingtu schema publish preview --json
 # 准备素材、账号、文案、商品与明确的排期/时区后执行 preview

@@ -2,7 +2,7 @@
 
 ## 认证
 
-所有请求通过 `x-api-key` header 认证。API base URL 默认 `https://api.ailingtu.com`，通过 `lingtu config set --system lingtuai --origin <HTTPS origin>` 配置，开发环境单独指定 --env。
+业务接口请求通过 `x-api-key` header 认证。API base URL 默认 `https://api.ailingtu.com`，通过 `lingtu config set --system lingtuai --origin <HTTPS origin>` 配置，开发环境单独指定 --env。
 
 ---
 
@@ -10,19 +10,19 @@
 
 | 接口 | 用途 |
 |------|------|
-| `POST /v1/file/presign` | 获取预签名上传 URL |
-| `POST /v1/file/confirm` | 确认上传完成 |
-| `GET /v1/creatorAccount/pageList` | 获取已授权达人列表 |
-| `POST /v1/creator/post/create` | 创建视频 / 带货图文发布任务 |
-| `GET /v1/creator/post/pageList` | 按 postId 查询发布任务状态 |
-| `GET /v1/creator/tiktokshop/product/listByShop` | 搜索店铺商品 |
-| `GET /v1/creator/tiktokshop/product/listByShowcase` | 搜索橱窗商品 |
+| `POST /openapi/file/presign` | 获取预签名上传 URL |
+| `POST /openapi/file/confirm` | 确认上传完成 |
+| `GET /openapi/creatorAccount/pageList` | 获取已授权达人列表 |
+| `POST /openapi/creatorPost/create` | 创建视频 / 带货图文发布任务 |
+| `GET /openapi/creatorPost/pageList` | 按 postId 查询发布任务状态 |
+| `GET /openapi/tiktokshop/creatorAccount/product/listByShop` | 搜索店铺商品 |
+| `GET /openapi/tiktokshop/creatorAccount/product/listByShowcase` | 搜索橱窗商品 |
 
 ---
 
 ## 达人账号管理
 
-### GET /v1/creatorAccount/pageList
+### GET /openapi/creatorAccount/pageList
 
 **Query Parameters:**
 
@@ -33,8 +33,7 @@
 | valid | boolean | 否 | 是否有效，默认 true |
 | authSource | string | 否 | TIKTOK_SHOP_CREATOR（带货） / TIKTOK_BUSINESS_ACCOUNT_API（不带货） |
 | usernames | string[] | 否 | 批量按用户名筛选 |
-| selectionRegion | string | 否 | 带货达人目标/选择地区筛选，如 US。仅用于 TikTok Shop 带货达人列表；不带货 Business 列表不按国家筛选 |
-| hasPhotoPermission | boolean | 否 | 可选。`true` 时只返回具备带货图文权限（如 `PHOTO_SHOPPABLE_PERMISSION_PRODUCT`）的账号 |
+| registerRegion | string | 否 | 注册地区 |
 
 区域字段随后端版本可能不同。生成默认排期时，优先使用更贴近目标市场/店铺市场的字段：`targetRegion`、`targetMarket`、`marketRegion`、`shopRegion`、`selectionRegion`；没有这些字段时再回退到 `oauthRegion` / `registerRegion`。
 
@@ -45,31 +44,24 @@
   "code": 0,
   "data": {
     "list": [{
-      "id": 1, "creatorId": "gid_xxx", "username": "shop_creator",
+      "creatorId": "gid_xxx", "username": "shop_creator",
       "authSource": "TIKTOK_SHOP", "oauthRegion": "USA",
       "registerRegion": "US", "selectionRegion": "US",
       "targetMarket": "US", "valid": true, "tagNames": ["top-tier"],
       "permissions": ["PHOTO_SHOPPABLE_PERMISSION_PRODUCT", "VIDEO_SHOPPABLE_PERMISSION"]
     }],
-    "total": 1, "pageNumber": 1, "pageSize": 200, "totalPages": 1
+    "total": 1, "pageNumber": 1, "pageSize": 100, "totalPages": 1
   }
 }
 ```
 
-**带货图文达人筛选与资格：**
-
-| 方式 | 说明 |
-|------|------|
-| 服务端筛选（推荐） | 查询参数 `hasPhotoPermission=true`（可选），只返回有图文权限的账号 |
-| 客户端兜底 | `authSource` 须为 TikTok Shop（如 `TIKTOK_SHOP_CREATOR`）；`permissions` 含 `PHOTO_SHOPPABLE_PERMISSION_PRODUCT` |
-
-`preview --media-type photo` / 图文发布 会自动带 `hasPhotoPermission=true`；`creators --has-photo-permission` 可手动筛。
+CLI 按返回的授权来源和权限列表筛选带货图文账号，要求 TikTok Shop 授权且包含 `PHOTO_SHOPPABLE_PERMISSION_PRODUCT`。
 
 ---
 
 ## 文件上传（Presigned URL）
 
-### POST /v1/file/presign
+### POST /openapi/file/presign
 
 获取预签名上传 URL。SHA-256 计算方式：`raw bytes → hex → SHA-256`。
 
@@ -110,7 +102,11 @@ Content-Type: {contentType}
 Body: raw file bytes
 ```
 
-### POST /v1/file/confirm
+Windows 若使用本机 HTTP 代理，在启动 CLI 的 PowerShell 中设置 `$env:HTTPS_PROXY = 'http://127.0.0.1:13434'`（端口按实际配置）。`NO_PROXY` 可指定直连域名。上传沿用 `--request-timeout`，直连会尝试已校验的备选地址。PUT 不携带业务 API Key。
+
+排查新文件上传时，在用户确认测试素材与上传流量后，用 `lingtu publish _upload --file <新图片路径> --confirm --request-timeout 5m --json` 单独验证上传。选择内容尚未上传的文件，重命名相同内容仍可能命中缓存。反馈可附 stage、elapsed_ms、file_id 和脱敏错误，预签名 URL 应保密。
+
+### POST /openapi/file/confirm
 
 确认上传完成。
 
@@ -124,7 +120,7 @@ Body: raw file bytes
 
 ## 发布管理
 
-### POST /v1/creator/post/create
+### POST /openapi/creatorPost/create
 
 支持 **视频**（默认）与 **带货图文**（`mediaType=PHOTO`）。
 
@@ -247,21 +243,20 @@ Body: raw file bytes
 
 ## 商品查询
 
-### GET /v1/creator/tiktokshop/product/listByShop
+### GET /openapi/tiktokshop/creatorAccount/product/listByShop
 
 搜索店铺商品。
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| id | number | 是 | 创作者账号表主键（`pageList` 返回的整数 `id`，**不是** `creatorId` 字符串） |
-| origin | string | 是 | "TIKTOK" |
+| creatorId | string | 是 | 授权达人列表返回的 creatorId |
 | pageSize | number | 是 | 每页数量 |
 | pageToken | string | 否 | 分页 token |
 | titleKeyword | string | 否 | 标题关键词 |
 
-### GET /v1/creator/tiktokshop/product/listByShowcase
+### GET /openapi/tiktokshop/creatorAccount/product/listByShowcase
 
-搜索橱窗商品。参数同上（无 titleKeyword）。
+橱窗查询需要 creatorId、pageSize 和 origin（SHOWCASE 或 LIVE），可传 pageToken。
 
 **Response:**
 
@@ -293,9 +288,9 @@ Body: raw file bytes
 
 ## 发布记录查询（2026-10-11 核对公开规范）
 
-来源：https://ailingtu.com/openapi/operations/listCreatorPosts.json （OpenAPI 1.10.0）。
+当前基线为 OpenAPI 1.14.0。[官方接口规范](https://ailingtu.com/openapi.json)
 
-`GET /v1/creator/post/pageList`，必填 `pageSize`（1～200）、`pageNumber`（从 1 起）。可选 `postId` 为灵途发布任务 ID；另支持 beginTime/endTime（毫秒）、status、creatorUsername、platform 等筛选。CLI 对每个保存的 postId 精确查询，读取 `data.list`。
+`GET /openapi/creatorPost/pageList`，必填 `pageSize`（1～200）、`pageNumber`（从 1 起）。可选 `postId` 为灵途发布任务 ID；另支持 beginTime/endTime（毫秒）、status、creatorUsername、platform 等筛选。CLI 对每个保存的 postId 精确查询，读取 `data.list`。
 
 记录包含 `postId`、`status`、`reason`、`platformPostId`、`scheduledAt`、`scheduledTz`、`publishedAt`。创建成功不是平台发布完成；`SUCCESS` / `COMPLETED` 可报平台成功，`PRE_CHECK_PASSED` 仅预检通过。失败类为 `FAILED` / `SUBMIT_FAILED` / `PRE_CHECK_REJECTED`；`CANCELLED` 表示取消；其他状态保持原值。
 
@@ -303,21 +298,21 @@ Body: raw file bytes
 
 ## 网页功能迁移合同
 
-按用户要求，将 app.ailingtu/src/api/admin/creatorAccount.ts 与 creatorPostDraft.ts 的 `/admin` 前缀统一替换为 `/v1`，仍只用 `LINGTUAI_KEY` / `x-api-key`。没有公开规范的迁移路径不宣称已完成服务端联调；若服务端 404/403，报告对应路径，不回退 `/admin` 或登录令牌。
+已开放的能力按[迁移说明](https://ailingtu.com/openapi/migration)接入。草稿与统计等扩展能力沿用各自的固定路径。
 
-- GET `/v1/creatorAccount/tiktok/publishConfig?id=账号主键`：privacyLevelOptions、commentDisabled、duetDisabled、stitchDisabled、maxVideoPostDurationSec。
-- GET `/v1/creator/tiktokshop/searchMusic`：id（账号主键）、keyword、pageSize、region、language；翻页带 pageToken 与 searchId。返回 music、hasMore、nextPageToken、searchId。
-- GET `/v1/creator/tiktokshop/music/favorites`：pageNumber/pageSize/title。POST favorite：musicId/title/author/duration/coverUrl/playUrl；POST unfavorite：musicId。
-- GET `/v1/creator/tiktokBusiness/trendingMusic`：id、genre、countryCode、dateRange（1DAY/7DAY/30DAY/90DAY）。返回 music；发布必须使用 musicSoundId，不使用 commercialMusicId。
-- GET `/v1/creator/tiktokBusiness/searchLocation`：id、searchQuery；返回 locations，locationId 与 locationName 成对。
-- POST `/v1/creator/tiktokshop/uploadPhoto`：multipart form 的 id、file、returnCoverFileId=true；返回 photoFile.photoUri、coverFileId。
+- GET `/openapi/tiktok/creatorAccount/publishConfig?creatorId=达人ID`：privacyLevelOptions、commentDisabled、duetDisabled、stitchDisabled、maxVideoPostDurationSec。
+- GET `/openapi/tiktokshop/creatorAccount/music/search`：creatorId、keyword、pageSize、region、language；翻页带 pageToken 与 searchId。返回 music、hasMore、nextPageToken、searchId。
+- GET `/openapi/tiktokshop/music/favorites`：pageNumber/pageSize/title。POST favorite：musicId/title/author/duration/coverUrl/playUrl；POST unfavorite：musicId。
+- GET `/openapi/tiktok/creatorAccount/music/trending`：creatorId、genre、countryCode、dateRange（1DAY/7DAY/30DAY/90DAY）。返回 music；发布必须使用 musicSoundId，不使用 commercialMusicId。
+- GET `/openapi/tiktok/creatorAccount/location/search`：creatorId、searchQuery；返回 locations，locationId 与 locationName 成对。
+- POST `/openapi/tiktokshop/creatorAccount/photo/upload`：multipart form 的 creatorId、file、returnCoverFileId=true；返回 photoFile.photoUri、coverFileId。
 - Business 账号 authSource=TIKTOK_BUSINESS_ACCOUNT_API，platform=TIKTOK_BUSINESS。视频使用 tiktokBusiness（可选布尔值 isAdsOnly，不传 privacyLevel），图文使用 tiktokBusinessPhoto（要求 privacyLevel，有序整数 businessIds，最多15张 JPG/JPEG/WEBP，每张≤10MB）。
 - Shop 视频 tiktokShop 可传 musicInfo、preCheck、preCheckOvertime（开启超时固定1800秒）、isAiGenerated、coverUri、coverTimestampMs。图文仍只传 tiktokShopPhoto 的图片、商品、musicInfo，不混入视频字段。
 - Business 视频 musicSoundInfo={musicSoundId,musicSoundName,musicSoundArtist,musicSoundVolume,videoOriginalSoundVolume}，音量0～100；Business图文去掉两个音量。locationInfo 的 ID/名称成对。品牌声明和AI标识按各场景发送。
 - 顶层 coverFileId 与上传封面返回值一致；有上传封面时不传截帧。不带货视频使用 Business（platform=TIKTOK_BUSINESS），不再支持 Login Kit。
-- POST `/v1/creator/post/{cancel,delete,submit,sync}`：postId。update：postId/title/scheduledAt/scheduledTz及各场景配置，不替换主素材。reschedule：postIds/durationHours（1～24），返回 successCount/failedList。
-- GET `/v1/creator/post/{detail,monthlyAccountQuota,stats,stats/dailyAccount}`：detail传postId；统计按日期时区账号等筛选。
-- POST `/v1/creatorAccount/sync`：id；POST `/v1/creator/tiktokshop/product/addToShowcase`：id、addType以及productIds或productLink。
+- POST `/openapi/creatorPost/{cancel,submit,sync}`：postId。update：postId/title/scheduledAt/scheduledTz及各场景配置，不替换主素材。reschedule：postIds/durationHours（1～24），返回 successCount/failedList。
+- GET `/openapi/creatorPost/detail`；GET `/v1/creator/post/{monthlyAccountQuota,stats,stats/dailyAccount}`：detail传postId；统计按日期时区账号等筛选。
+- POST `/openapi/creatorAccount/sync`：creatorId；POST `/openapi/tiktokshop/creatorAccount/product/addToShowcase`：creatorId、addType以及productIds或productLink。
 - 云草稿 `/v1/creator/postDraft/{create,update,detail,pageList,rename,delete,complete}` 沿用网页的schemaVersion=1与lockVersion合同；JSON载荷须为完整网页V1格式，不能提交内部批次状态。
 
 所有创建任务只报“已提交”。平台 SUCCESS/COMPLETED 才报发布完成，PRE_CHECK_PASSED 只报预审通过。写操作先预览参数，用户确认后执行，不自动重试提交类请求。

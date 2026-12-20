@@ -20,7 +20,7 @@ class ScenarioRequestTests(unittest.TestCase):
         with mock.patch.object(api, '_request_json', return_value={'data': {'postId': 'p1'}}) as request:
             api.create_post(creator_id='creator-gid', title='Caption 😀! #tag', business_id='100',
                             platform=platform, media_type=media, **kwargs)
-            self.assertEqual(request.call_args.args, ('POST', '/v1/creator/post/create'))
+            self.assertEqual(request.call_args.args, ('POST', '/openapi/creatorPost/create'))
             return request.call_args.kwargs['body']
 
     def test_shop_video_music_precheck_ai_and_zero_frame(self):
@@ -90,9 +90,9 @@ class ScenarioRequestTests(unittest.TestCase):
     def test_non_shoppable_creators_use_business_auth_source(self):
         with mock.patch.object(api, '_request_json', return_value={'data': {'list': [], 'totalPages': 1}}) as request:
             api.list_creator_accounts(platform='tiktok_business')
-            self.assertEqual(request.call_args.args, ('GET', '/v1/creatorAccount/pageList'))
+            self.assertEqual(request.call_args.args, ('GET', '/openapi/creatorAccount/pageList'))
             self.assertEqual(request.call_args.kwargs['query_params'], {
-                'pageSize': 200, 'pageNumber': 1, 'valid': True,
+                'pageSize': 100, 'pageNumber': 1, 'valid': True,
                 'authSource': 'TIKTOK_BUSINESS_ACCOUNT_API'})
 
     def test_unfiltered_creators_exclude_login_accounts(self):
@@ -132,27 +132,27 @@ class MigratedCommandTests(unittest.TestCase):
             parsed.func(parsed)
         return json.loads(out.getvalue())
 
-    def test_all_migrated_routes_use_v1(self):
+    def test_service_routes_use_registered_namespaces(self):
         for _, path, _ in services.OPERATIONS.values():
-            self.assertTrue(path.startswith('/v1/'))
+            self.assertTrue(path.startswith(('/openapi/', '/v1/')))
             self.assertNotIn('/admin/', path)
 
-    def test_music_search_account_primary_id_and_pagination(self):
+    def test_music_search_creator_id_and_pagination(self):
         with mock.patch.object(api, 'resolve_creator_id', return_value={'id': '10', 'creatorId': 'gid'}), \
              mock.patch.object(api, '_request_json', return_value={'data': {'music': [], 'hasMore': False}}) as request:
             self.command('music', 'search', '--creator', 'alice', '--keyword', 'summer',
                          '--region', 'US', '--page-token', 'next', '--search-id', 'session')
-        self.assertEqual(request.call_args.args[1], '/v1/creator/tiktokshop/searchMusic')
+        self.assertEqual(request.call_args.args[1], '/openapi/tiktokshop/creatorAccount/music/search')
         params = request.call_args.kwargs['query_params']
-        self.assertEqual(params['id'], '10')
+        self.assertEqual(params['creatorId'], 'gid')
         self.assertEqual(params['searchId'], 'session')
 
     def test_trending_uses_business_account(self):
-        with mock.patch.object(api, 'resolve_creator_id', return_value={'id': '20'}) as resolve, \
+        with mock.patch.object(api, 'resolve_creator_id', return_value={'creatorId': 'gid20'}) as resolve, \
              mock.patch.object(api, '_request_json', return_value={'data': {'music': []}}) as request:
             self.command('music', 'trending', '--creator', 'alice', '--country-code', 'GB', '--date-range', '30DAY')
         resolve.assert_called_once_with('alice', platform='tiktok_business')
-        self.assertEqual(request.call_args.args[1], '/v1/creator/tiktokBusiness/trendingMusic')
+        self.assertEqual(request.call_args.args[1], '/openapi/tiktok/creatorAccount/music/trending')
 
     def test_task_mutation_preview_does_not_call_api(self):
         with mock.patch.object(api, '_request_json') as request:
@@ -163,7 +163,7 @@ class MigratedCommandTests(unittest.TestCase):
     def test_confirm_cancel_exact_task(self):
         with mock.patch.object(api, '_request_json', return_value={'data': None}) as request:
             self.command('posts', 'cancel', '--post-id', 'p1', '--confirm')
-        self.assertEqual(request.call_args.args, ('POST', '/v1/creator/post/cancel'))
+        self.assertEqual(request.call_args.args, ('POST', '/openapi/creatorPost/cancel'))
         self.assertEqual(request.call_args.kwargs['body'], {'postId': 'p1'})
 
     def test_reschedule_validates_window(self):

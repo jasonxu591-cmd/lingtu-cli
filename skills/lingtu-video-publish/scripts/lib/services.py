@@ -10,26 +10,26 @@ from . import api
 
 # method, path, required fields. No arbitrary URL forwarding or admin fallback.
 OPERATIONS = {
-    'music-search': ('GET', '/v1/creator/tiktokshop/searchMusic', ('id', 'keyword', 'pageSize')),
-    'music-trending': ('GET', '/v1/creator/tiktokBusiness/trendingMusic', ('id',)),
-    'music-favorites': ('GET', '/v1/creator/tiktokshop/music/favorites', ()),
-    'music-favorite': ('POST', '/v1/creator/tiktokshop/music/favorite', ('musicId',)),
-    'music-unfavorite': ('POST', '/v1/creator/tiktokshop/music/unfavorite', ('musicId',)),
-    'location-search': ('GET', '/v1/creator/tiktokBusiness/searchLocation', ('id', 'searchQuery')),
-    'publish-config': ('GET', '/v1/creatorAccount/tiktok/publishConfig', ('id',)),
+    'music-search': ('GET', '/openapi/tiktokshop/creatorAccount/music/search', ('creatorId', 'keyword', 'pageSize')),
+    'music-trending': ('GET', '/openapi/tiktok/creatorAccount/music/trending', ('creatorId',)),
+    'music-favorites': ('GET', '/openapi/tiktokshop/music/favorites', ()),
+    'music-favorite': ('POST', '/openapi/tiktokshop/music/favorite', ('musicId',)),
+    'music-unfavorite': ('POST', '/openapi/tiktokshop/music/unfavorite', ('musicId',)),
+    'location-search': ('GET', '/openapi/tiktok/creatorAccount/location/search', ('creatorId', 'searchQuery')),
+    'publish-config': ('GET', '/openapi/tiktok/creatorAccount/publishConfig', ('creatorId',)),
     'quota': ('GET', '/v1/creator/post/monthlyAccountQuota', ()),
-    'account-sync': ('POST', '/v1/creatorAccount/sync', ('id',)),
+    'account-sync': ('POST', '/openapi/creatorAccount/sync', ('creatorId',)),
     'managers': ('GET', '/v1/businessManager/pageList', ('pageNumber', 'pageSize')),
-    'showcase-add': ('POST', '/v1/creator/tiktokshop/product/addToShowcase', ('id', 'addType')),
-    'posts-list': ('GET', '/v1/creator/post/pageList', ('pageNumber', 'pageSize')),
-    'posts-detail': ('GET', '/v1/creator/post/detail', ('postId',)),
+    'showcase-add': ('POST', '/openapi/tiktokshop/creatorAccount/product/addToShowcase', ('creatorId', 'addType')),
+    'posts-list': ('GET', '/openapi/creatorPost/pageList', ('pageNumber', 'pageSize')),
+    'posts-detail': ('GET', '/openapi/creatorPost/detail', ('postId',)),
     'posts-stats': ('GET', '/v1/creator/post/stats', ()),
     'posts-daily': ('GET', '/v1/creator/post/stats/dailyAccount', ()),
-    'posts-cancel': ('POST', '/v1/creator/post/cancel', ('postId',)),
+    'posts-cancel': ('POST', '/openapi/creatorPost/cancel', ('postId',)),
     'posts-delete': ('POST', '/v1/creator/post/delete', ('postId',)),
-    'posts-submit': ('POST', '/v1/creator/post/submit', ('postId',)),
-    'posts-sync': ('POST', '/v1/creator/post/sync', ('postId',)),
-    'posts-update': ('POST', '/v1/creator/post/update', ('postId', 'title', 'scheduledAt', 'scheduledTz')),
+    'posts-submit': ('POST', '/openapi/creatorPost/submit', ('postId',)),
+    'posts-sync': ('POST', '/openapi/creatorPost/sync', ('postId',)),
+    'posts-update': ('POST', '/openapi/creatorPost/update', ('postId', 'title', 'scheduledAt', 'scheduledTz')),
     'posts-reschedule': ('POST', '/v1/creator/post/reschedule', ('postIds',)),
     'posts-bind-video': ('POST', '/v1/creator/post/bindVideoId', ('postId', 'videoUrl')),
     'posts-to-library': ('POST', '/v1/creator/post/toLibrary', ('postId', 'shopId')),
@@ -85,7 +85,7 @@ def validate_operation(operation: str, params: dict) -> None:
         if not str(params['title']).strip() or type(params['scheduledAt']) is not int:
             raise SystemExit('修改任务需要非空文案和整数毫秒时间')
         parse_timezone(params['scheduledTz'])
-        scenario_keys = {'tiktokShop', 'tiktokShopPhoto', 'tiktok', 'tiktokBusiness', 'tiktokBusinessPhoto'} & params.keys()
+        scenario_keys = {'tiktokshop', 'tiktokShop', 'tiktokShopPhoto', 'tiktok', 'tiktokBusiness', 'tiktokBusinessPhoto'} & params.keys()
         if len(scenario_keys) > 1:
             raise SystemExit('更新任务不能混用不同发布场景配置')
     if operation.startswith('draft-') and 'lockVersion' in params and (type(params['lockVersion']) is not int or params['lockVersion'] < 0):
@@ -100,6 +100,11 @@ def validate_operation(operation: str, params: dict) -> None:
 
 
 def call_service(operation: str, params: dict):
+    if operation == 'posts-update' and 'tiktokShop' in params:
+        params = dict(params)
+        if 'tiktokshop' in params:
+            raise SystemExit('请仅提供一个 Shop 更新配置')
+        params['tiktokshop'] = params.pop('tiktokShop')
     validate_operation(operation, params)
     method, path, _ = OPERATIONS[operation]
     if operation == 'ai-schedule':
@@ -119,7 +124,7 @@ def upload_cover(account_id, path):
 
 
 def get_publish_config(account_id: str) -> dict:
-    result = call_service('publish-config', {'id': account_id})
+    result = call_service('publish-config', {'creatorId': account_id})
     if not isinstance(result, dict):
         raise SystemExit('发布配置响应无效')
     return result

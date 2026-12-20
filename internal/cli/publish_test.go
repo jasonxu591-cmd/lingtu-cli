@@ -68,7 +68,7 @@ func TestPublishRequiresConfirmationBeforeNetwork(t *testing.T) {
 	t.Setenv("LINGTU_CONFIG_DIR", t.TempDir())
 	var out, stderr bytes.Buffer
 	app := New(strings.NewReader(`{"postId":"p"}`), &out, &stderr, "test")
-	code := app.Run(t.Context(), []string{"publish", "_request", "--method", "POST", "--path", "/v1/creator/post/cancel", "--json"})
+	code := app.Run(t.Context(), []string{"publish", "_request", "--method", "POST", "--path", "/openapi/creatorPost/cancel", "--json"})
 	if code != 2 || out.Len() != 0 || !strings.Contains(stderr.String(), "--confirm") {
 		t.Fatal(code, out.String(), stderr.String())
 	}
@@ -98,7 +98,7 @@ func TestNativePublishBatchPreviewDedupeAndUnknownOutcome(t *testing.T) {
 		} {
 			t.Run(test.name, func(t *testing.T) {
 				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					if r.URL.Path != "/v1/creatorAccount/pageList" || r.Header.Get("x-api-key") != "publish-native-key" {
+					if r.URL.Path != "/openapi/creatorAccount/pageList" || r.Header.Get("x-api-key") != "publish-native-key" {
 						t.Error("incorrect creator account request")
 					}
 					if r.URL.Query().Get("authSource") == "TIKTOK_SHOP_CREATOR" {
@@ -143,12 +143,12 @@ func TestNativePublishBatchPreviewDedupeAndUnknownOutcome(t *testing.T) {
 					t.Error("wrong source credentials")
 				}
 				switch r.URL.Path {
-				case "/v1/creatorAccount/pageList":
+				case "/openapi/creatorAccount/pageList":
 					fmt.Fprint(w, `{"code":0,"data":{"list":[{"id":9007199254740993,"creatorId":"gid-alice","username":"alice","authSource":"TIKTOK_SHOP_CREATOR","oauthRegion":"US","permissions":["PHOTO_SHOPPABLE_PERMISSION_PRODUCT"]}],"total":1,"totalPages":1}}`)
-				case "/v1/file/presign":
+				case "/openapi/file/presign":
 					uploads.Add(1)
 					fmt.Fprint(w, `{"code":0,"data":{"fileId":123,"url":"https://cdn.example/video.mp4","isNew":false}}`)
-				case "/v1/creator/post/create":
+				case "/openapi/creatorPost/create":
 					posts.Add(1)
 					var body map[string]any
 					json.NewDecoder(r.Body).Decode(&body)
@@ -163,7 +163,7 @@ func TestNativePublishBatchPreviewDedupeAndUnknownOutcome(t *testing.T) {
 					} else {
 						fmt.Fprint(w, `{"code":0,"data":{"postId":"post-native","status":"SCHEDULED"}}`)
 					}
-				case "/v1/creator/post/pageList":
+				case "/openapi/creatorPost/pageList":
 					status := "PRE_CHECK_PASSED"
 					if phase.Load() > 0 {
 						status = "SUCCESS"

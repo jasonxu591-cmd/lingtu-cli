@@ -1,0 +1,796 @@
+{
+  "operations": {
+    "add-tiktok-showcase-products": {
+      "fields": [
+        "addType",
+        "creatorId",
+        "productIds",
+        "productLink"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktokshop/creatorAccount/product/addToShowcase",
+      "required": [
+        "addType",
+        "creatorId"
+      ],
+      "summary": "Add products to a creator showcase"
+    },
+    "cancel-creator-post": {
+      "fields": [
+        "postId"
+      ],
+      "method": "POST",
+      "path": "/openapi/creatorPost/cancel",
+      "required": [
+        "postId"
+      ],
+      "summary": "Cancel a creator publishing task"
+    },
+    "confirm-file-upload": {
+      "fields": [
+        "fileId"
+      ],
+      "method": "POST",
+      "path": "/openapi/file/confirm",
+      "required": [
+        "fileId"
+      ],
+      "summary": "Confirm a file upload"
+    },
+    "create-creator-post": {
+      "fields": [
+        "businessId",
+        "businessType",
+        "coverFileId",
+        "creatorId",
+        "mediaType",
+        "oauthRegion",
+        "platform",
+        "scheduledAt",
+        "scheduledTz",
+        "tiktok",
+        "tiktokBusiness",
+        "tiktokBusinessPhoto",
+        "tiktokShop",
+        "tiktokShopPhoto",
+        "title"
+      ],
+      "method": "POST",
+      "path": "/openapi/creatorPost/create",
+      "required": [
+        "businessId",
+        "businessType",
+        "creatorId",
+        "platform",
+        "title"
+      ],
+      "summary": "Create a creator publishing task"
+    },
+    "create-file-upload": {
+      "fields": [
+        "contentType",
+        "fileName",
+        "hash",
+        "size"
+      ],
+      "method": "POST",
+      "path": "/openapi/file/presign",
+      "required": [
+        "contentType",
+        "fileName",
+        "hash",
+        "size"
+      ],
+      "summary": "Create a presigned file upload"
+    },
+    "create-tiktok-business-authorization-url": {
+      "fields": [],
+      "method": "GET",
+      "path": "/openapi/tiktok/creatorAccount/authorizeUrl",
+      "required": [],
+      "summary": "Create a TikTok Business authorization URL"
+    },
+    "create-tiktok-comment": {
+      "fields": [
+        "creatorId",
+        "imageHeight",
+        "imageUri",
+        "imageWidth",
+        "text",
+        "videoId"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktok/comment/create",
+      "required": [
+        "creatorId",
+        "videoId"
+      ],
+      "summary": "Create a comment"
+    },
+    "create-tiktok-comment-reply": {
+      "fields": [
+        "commentId",
+        "creatorId",
+        "imageHeight",
+        "imageUri",
+        "imageWidth",
+        "replyImageUrl",
+        "text",
+        "videoId"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktok/comment/reply/create",
+      "required": [
+        "commentId",
+        "creatorId",
+        "videoId"
+      ],
+      "summary": "Reply to a comment"
+    },
+    "create-tiktok-shop-authorization-url": {
+      "fields": [
+        "oauthRegion"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/creatorAccount/authorizeUrl",
+      "required": [
+        "oauthRegion"
+      ],
+      "summary": "Create a TikTok Shop creator authorization URL"
+    },
+    "delete-spark-ads-authorization": {
+      "fields": [
+        "creatorId",
+        "itemId"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktok/sparkAds/authorize/delete",
+      "required": [
+        "creatorId",
+        "itemId"
+      ],
+      "summary": "Delete a Spark Ads authorization code"
+    },
+    "delete-tiktok-comment": {
+      "fields": [
+        "commentId",
+        "creatorId"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktok/comment/delete",
+      "required": [
+        "commentId",
+        "creatorId"
+      ],
+      "summary": "Delete a comment"
+    },
+    "extend-spark-ads-authorization": {
+      "fields": [
+        "authorizationDays",
+        "creatorId",
+        "itemId"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktok/sparkAds/authorize/extend",
+      "required": [
+        "creatorId",
+        "itemId"
+      ],
+      "summary": "Extend or regenerate a Spark Ads authorization code"
+    },
+    "favorite-tiktok-shop-music": {
+      "fields": [
+        "author",
+        "coverUrl",
+        "duration",
+        "musicId",
+        "playUrl",
+        "title"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktokshop/music/favorite",
+      "required": [
+        "musicId"
+      ],
+      "summary": "Add to LINGTU music favorites"
+    },
+    "fetch-public-video-data": {
+      "fields": [
+        "videoUrl"
+      ],
+      "method": "POST",
+      "path": "/openapi/material/fetch",
+      "required": [
+        "videoUrl"
+      ],
+      "summary": "Fetch public TikTok video data"
+    },
+    "fetch-tiktok-creator-posts": {
+      "fields": [
+        "count",
+        "uniqueId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktok/influencer/posts",
+      "required": [
+        "uniqueId"
+      ],
+      "summary": "Fetch a TikTok creator profile and recent posts"
+    },
+    "get-creator-post": {
+      "fields": [
+        "postId"
+      ],
+      "method": "GET",
+      "path": "/openapi/creatorPost/detail",
+      "required": [
+        "postId"
+      ],
+      "summary": "Get publishing task details"
+    },
+    "get-seller-product-detail": {
+      "fields": [
+        "locale",
+        "productId",
+        "queryOptions",
+        "returnDraftVersion",
+        "returnUnderReviewVersion",
+        "thirdShopId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/product/detail",
+      "required": [
+        "productId",
+        "thirdShopId"
+      ],
+      "summary": "Get shop product detail"
+    },
+    "get-spark-ads-authorization-status": {
+      "fields": [
+        "creatorId",
+        "itemId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktok/sparkAds/authorize/status",
+      "required": [
+        "creatorId",
+        "itemId"
+      ],
+      "summary": "Get Spark Ads authorization status for a post"
+    },
+    "get-tiktok-publish-config": {
+      "fields": [
+        "creatorId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktok/creatorAccount/publishConfig",
+      "required": [
+        "creatorId"
+      ],
+      "summary": "Get TikTok publishing settings"
+    },
+    "get-tiktok-shop-performance-analytics": {
+      "fields": [
+        "currency",
+        "endDate",
+        "granularity",
+        "startDate",
+        "thirdShopId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/analytics/getShopPerformance",
+      "required": [
+        "endDate",
+        "startDate",
+        "thirdShopId"
+      ],
+      "summary": "Get shop traffic and sales performance"
+    },
+    "get-tiktok-shop-performance-per-hour-analytics": {
+      "fields": [
+        "currency",
+        "date",
+        "thirdShopId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/analytics/getShopPerformancePerHour",
+      "required": [
+        "date",
+        "thirdShopId"
+      ],
+      "summary": "Get hourly shop traffic"
+    },
+    "get-tiktok-shop-product-performance-detail-analytics": {
+      "fields": [
+        "currency",
+        "endDate",
+        "granularity",
+        "productId",
+        "startDate",
+        "thirdShopId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/analytics/productPerformanceDetail",
+      "required": [
+        "endDate",
+        "productId",
+        "startDate",
+        "thirdShopId"
+      ],
+      "summary": "Get details for one product"
+    },
+    "hide-tiktok-comment": {
+      "fields": [
+        "action",
+        "commentId",
+        "creatorId",
+        "videoId"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktok/comment/hide",
+      "required": [
+        "action",
+        "commentId",
+        "creatorId",
+        "videoId"
+      ],
+      "summary": "Hide or unhide a comment"
+    },
+    "like-tiktok-comment": {
+      "fields": [
+        "action",
+        "commentId",
+        "creatorId"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktok/comment/like",
+      "required": [
+        "action",
+        "commentId",
+        "creatorId"
+      ],
+      "summary": "Like or unlike a comment"
+    },
+    "list-authorized-tiktok-shop-shops": {
+      "fields": [],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/listAuthorized",
+      "required": [],
+      "summary": "List authorized TikTok Shop shops"
+    },
+    "list-creator-accounts": {
+      "fields": [
+        "authSource",
+        "pageNumber",
+        "pageSize",
+        "registerRegion",
+        "usernames",
+        "valid"
+      ],
+      "method": "GET",
+      "path": "/openapi/creatorAccount/pageList",
+      "required": [
+        "pageNumber",
+        "pageSize"
+      ],
+      "summary": "List authorized creator accounts"
+    },
+    "list-creator-posts": {
+      "fields": [
+        "beginTime",
+        "creatorUsername",
+        "endTime",
+        "managerIds",
+        "noManager",
+        "pageNumber",
+        "pageSize",
+        "platform",
+        "postId",
+        "status",
+        "title"
+      ],
+      "method": "GET",
+      "path": "/openapi/creatorPost/pageList",
+      "required": [
+        "pageNumber",
+        "pageSize"
+      ],
+      "summary": "List creator publishing records"
+    },
+    "list-open-collaboration-products": {
+      "fields": [
+        "creatorId",
+        "productIds"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/creatorAccount/product/listOpenCollaborationProducts",
+      "required": [
+        "creatorId",
+        "productIds"
+      ],
+      "summary": "Look up open collaboration products by product IDs"
+    },
+    "list-tiktok-business-trending-music": {
+      "fields": [
+        "countryCode",
+        "creatorId",
+        "dateRange",
+        "genre"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktok/creatorAccount/music/trending",
+      "required": [
+        "creatorId"
+      ],
+      "summary": "List TikTok Business trending music"
+    },
+    "list-tiktok-comment-replies": {
+      "fields": [
+        "commentId",
+        "creatorId",
+        "cursor",
+        "sortField",
+        "sortOrder",
+        "status",
+        "videoId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktok/comment/replyPageList",
+      "required": [
+        "commentId",
+        "creatorId",
+        "videoId"
+      ],
+      "summary": "List replies of a comment"
+    },
+    "list-tiktok-comments": {
+      "fields": [
+        "commentIds",
+        "creatorId",
+        "cursor",
+        "includeReplies",
+        "maxCount",
+        "sortField",
+        "sortOrder",
+        "status",
+        "videoId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktok/comment/pageList",
+      "required": [
+        "creatorId",
+        "videoId"
+      ],
+      "summary": "List comments of a video"
+    },
+    "list-tiktok-shop-favorite-music": {
+      "fields": [
+        "pageNumber",
+        "pageSize",
+        "title"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/music/favorites",
+      "required": [],
+      "summary": "List LINGTU music favorites"
+    },
+    "list-tiktok-shop-product-performance-analytics": {
+      "fields": [
+        "categoryFilter",
+        "currency",
+        "endDate",
+        "pageSize",
+        "pageToken",
+        "productStatusFilter",
+        "sortField",
+        "sortOrder",
+        "startDate",
+        "thirdShopId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/analytics/productPerformancePageList",
+      "required": [
+        "endDate",
+        "startDate",
+        "thirdShopId"
+      ],
+      "summary": "List product performance for a shop"
+    },
+    "list-tiktok-shop-products": {
+      "fields": [
+        "creatorId",
+        "pageSize",
+        "pageToken",
+        "sortField",
+        "sortOrder",
+        "titleKeyword"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/creatorAccount/product/listByShop",
+      "required": [
+        "creatorId",
+        "pageSize"
+      ],
+      "summary": "List shop products"
+    },
+    "list-tiktok-shop-selection-products": {
+      "fields": [
+        "categoryIds",
+        "commissionRateGe",
+        "commissionRateLe",
+        "creatorId",
+        "pageSize",
+        "pageToken",
+        "priceGe",
+        "priceLe",
+        "productIds",
+        "shopRatingGe",
+        "shopRatingLe",
+        "soldQuantityGe",
+        "soldQuantityLe",
+        "sortType",
+        "titleKeyword"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/creatorAccount/product/listBySelection",
+      "required": [
+        "creatorId"
+      ],
+      "summary": "Search affiliate products for a creator"
+    },
+    "list-tiktok-showcase-products": {
+      "fields": [
+        "creatorId",
+        "origin",
+        "pageSize",
+        "pageToken"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/creatorAccount/product/listByShowcase",
+      "required": [
+        "creatorId",
+        "origin",
+        "pageSize"
+      ],
+      "summary": "List creator showcase products"
+    },
+    "move-tiktok-showcase-products-to-top": {
+      "fields": [
+        "creatorId",
+        "productIds"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktokshop/creatorAccount/product/moveToTopInShowcase",
+      "required": [
+        "creatorId",
+        "productIds"
+      ],
+      "summary": "Move showcase products to the top"
+    },
+    "remove-tiktok-showcase-products": {
+      "fields": [
+        "creatorId",
+        "productIds"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktokshop/creatorAccount/product/removeFromShowcase",
+      "required": [
+        "creatorId",
+        "productIds"
+      ],
+      "summary": "Remove products from a creator showcase"
+    },
+    "revoke-creator-account": {
+      "fields": [
+        "creatorId"
+      ],
+      "method": "POST",
+      "path": "/openapi/creatorAccount/revoke",
+      "required": [
+        "creatorId"
+      ],
+      "summary": "Revoke creator authorization"
+    },
+    "search-creator-affiliate-orders": {
+      "fields": [
+        "creatorId",
+        "endTime",
+        "pageSize",
+        "pageToken",
+        "startTime"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktokshop/creatorAccount/affiliateOrders/search",
+      "required": [
+        "creatorId",
+        "endTime",
+        "startTime"
+      ],
+      "summary": "Search affiliate orders"
+    },
+    "search-seller-products": {
+      "fields": [
+        "categoryVersion",
+        "createTimeGe",
+        "createTimeLe",
+        "includeLiveQuickProducts",
+        "locale",
+        "pageSize",
+        "pageToken",
+        "sellerSkus",
+        "status",
+        "thirdShopId",
+        "updateTimeGe",
+        "updateTimeLe"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktokshop/product/search",
+      "required": [
+        "thirdShopId"
+      ],
+      "summary": "Search shop products"
+    },
+    "search-tiktok-business-locations": {
+      "fields": [
+        "creatorId",
+        "searchQuery"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktok/creatorAccount/location/search",
+      "required": [
+        "creatorId",
+        "searchQuery"
+      ],
+      "summary": "Search Business locations"
+    },
+    "search-tiktok-shop-music": {
+      "fields": [
+        "creatorId",
+        "keyword",
+        "language",
+        "pageSize",
+        "pageToken",
+        "region",
+        "searchId"
+      ],
+      "method": "GET",
+      "path": "/openapi/tiktokshop/creatorAccount/music/search",
+      "required": [
+        "creatorId",
+        "keyword",
+        "pageSize"
+      ],
+      "summary": "Search TikTok Shop music"
+    },
+    "set-creator-account-tags": {
+      "fields": [
+        "append",
+        "creatorId",
+        "tagNames"
+      ],
+      "method": "POST",
+      "path": "/openapi/creatorAccount/setTags",
+      "required": [
+        "creatorId",
+        "tagNames"
+      ],
+      "summary": "Set creator account tags"
+    },
+    "set-spark-ads-authorization": {
+      "fields": [
+        "authorizationDays",
+        "creatorId",
+        "isAdPromotable",
+        "itemId"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktok/sparkAds/authorize/setting",
+      "required": [
+        "creatorId",
+        "isAdPromotable",
+        "itemId"
+      ],
+      "summary": "Enable or disable Spark Ads authorization for a post"
+    },
+    "submit-creator-post": {
+      "fields": [
+        "postId"
+      ],
+      "method": "POST",
+      "path": "/openapi/creatorPost/submit",
+      "required": [
+        "postId"
+      ],
+      "summary": "Publish a commerce video immediately"
+    },
+    "sync-creator-account": {
+      "fields": [
+        "creatorId"
+      ],
+      "method": "POST",
+      "path": "/openapi/creatorAccount/sync",
+      "required": [
+        "creatorId"
+      ],
+      "summary": "Sync creator profile"
+    },
+    "sync-creator-post": {
+      "fields": [
+        "postId"
+      ],
+      "method": "POST",
+      "path": "/openapi/creatorPost/sync",
+      "required": [
+        "postId"
+      ],
+      "summary": "Sync a publishing task from the platform"
+    },
+    "unfavorite-tiktok-shop-music": {
+      "fields": [
+        "musicId"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktokshop/music/unfavorite",
+      "required": [
+        "musicId"
+      ],
+      "summary": "Remove from LINGTU music favorites"
+    },
+    "update-creator-post": {
+      "fields": [
+        "businessId",
+        "coverFileId",
+        "postId",
+        "scheduledAt",
+        "scheduledTz",
+        "tiktok",
+        "tiktokBusiness",
+        "tiktokBusinessPhoto",
+        "tiktokshop",
+        "title"
+      ],
+      "method": "POST",
+      "path": "/openapi/creatorPost/update",
+      "required": [
+        "postId",
+        "scheduledAt",
+        "scheduledTz",
+        "title"
+      ],
+      "summary": "Update a creator publishing task"
+    },
+    "upload-tiktok-comment-image": {
+      "fields": [
+        "creatorId",
+        "file"
+      ],
+      "method": "POST",
+      "multipart": true,
+      "path": "/openapi/tiktok/comment/image/upload",
+      "required": [
+        "creatorId",
+        "file"
+      ],
+      "summary": "Upload an image for a comment"
+    },
+    "upload-tiktok-shop-video-cover": {
+      "fields": [
+        "creatorId",
+        "file",
+        "returnCoverFileId"
+      ],
+      "method": "POST",
+      "multipart": true,
+      "path": "/openapi/tiktokshop/creatorAccount/photo/upload",
+      "required": [
+        "creatorId",
+        "file",
+        "returnCoverFileId"
+      ],
+      "summary": "Upload a TikTok Shop video cover"
+    }
+  },
+  "sha256": "540cbd1be85935d9de880085e6cb3ae5111bae85e917b965430f3318ca8c1aa5",
+  "source": "https://ailingtu.com/openapi.json",
+  "version": "1.14.0"
+}

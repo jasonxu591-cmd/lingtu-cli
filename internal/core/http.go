@@ -174,7 +174,7 @@ func (c *Client) multipartLimited(ctx context.Context, path, name string, data [
 	var buffer bytes.Buffer
 	writer := multipart.NewWriter(&buffer)
 	for key, value := range fields {
-		if key != "id" && key != "returnCoverFileId" {
+		if key != "id" && key != "creatorId" && key != "returnCoverFileId" {
 			return Invalid("不支持此上传字段")
 		}
 		if err := writer.WriteField(key, value); err != nil {

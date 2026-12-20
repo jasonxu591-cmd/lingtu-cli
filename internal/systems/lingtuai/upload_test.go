@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,15 +42,15 @@ func TestUploadPresignPutConfirmAndReuse(t *testing.T) {
 					t.Error("missing business credential")
 				}
 				switch r.URL.Path {
-				case "/v1/file/presign":
+				case "/openapi/file/presign":
 					var p map[string]any
 					json.NewDecoder(r.Body).Decode(&p)
 					h := sha256.Sum256([]byte(hex.EncodeToString(data)))
 					if p["hash"] != hex.EncodeToString(h[:]) || p["size"] != float64(len(data)) {
 						t.Error(p)
 					}
-					fmt.Fprintf(w, `{"code":0,"data":{"fileId":123,"url":"https://cdn.example/ref.mp4","uploadUrl":%q,"isNew":%t}}`, storage.URL, isNew)
-				case "/v1/file/confirm":
+					fmt.Fprintf(w, `{"code":0,"data":{"fileId":"123","url":"https://cdn.example/ref.mp4","uploadUrl":%q,"isNew":%t}}`, storage.URL, isNew)
+				case "/openapi/file/confirm":
 					confirms++
 					fmt.Fprint(w, `{"code":0}`)
 				default:
@@ -104,14 +106,14 @@ func TestUploadFailureStages(t *testing.T) {
 			defer storage.Close()
 			client := api(t, func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
-				case "/v1/file/presign":
+				case "/openapi/file/presign":
 					if test.stage == "upload_presign" {
 						w.Header().Set("X-Request-ID", "req-presign")
 						fmt.Fprint(w, `{"code":-8005}`)
 						return
 					}
 					fmt.Fprintf(w, `{"code":0,"data":{"fileId":123,"url":"https://cdn.example/ref","isNew":true,"uploadUrl":%q}}`, storage.URL+"?token=private-token")
-				case "/v1/file/confirm":
+				case "/openapi/file/confirm":
 					if test.stage != "upload_confirm" {
 						t.Error("confirmed a failed upload")
 					}
@@ -157,5 +159,98 @@ func TestStorageRedirectRejected(t *testing.T) {
 	os.WriteFile(p, []byte("x"), 0600)
 	if _, e := c.Upload(context.Background(), p); e == nil || targetRequests != 0 {
 		t.Fatal(e, targetRequests)
+	}
+}
+
+func TestStorageProxyUsesPublicDestination(t *testing.T) {
+	calls := 0
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.Method != "CONNECT" || r.Host != "203.0.113.1:443" || r.Header.Get("x-api-key") != "" || strings.Contains(r.RequestURI, "secret") {
+			t.Errorf("unexpected CONNECT to %q", r.RequestURI)
+		}
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer proxy.Close()
+	u, _ := url.Parse(proxy.URL)
+	client := http.Client{Transport: storageTransport{proxy: http.ProxyURL(u)}}
+	for _, host := range []string{"127.0.0.1", "203.0.113.1"} {
+		req, _ := http.NewRequest("PUT", "https://"+host+"/object?secret", strings.NewReader("image"))
+		if _, err := client.Do(req); err == nil {
+			t.Fatal("expected rejection")
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("expected only the public destination to reach proxy, got %d", calls)
+	}
+}
+
+func TestStorageDialFallsBackBeforeUpload(t *testing.T) {
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	_, port, _ := net.SplitHostPort(ln.Addr().String())
+	ips := []net.IPAddr{{IP: net.ParseIP("::1")}, {IP: net.ParseIP("127.0.0.1")}}
+	conn, err := dialStorage(context.Background(), "tcp4", ips, port)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn.Close()
+}
+
+func TestProxyTunnelPreservesSignedPUT(t *testing.T) {
+	const signedHost = "example.com:8443"
+	storage := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(r.Body)
+		if err != nil || string(b) != "new image" || r.Method != "PUT" || r.Host != signedHost || r.TLS.ServerName != "example.com" || r.URL.RequestURI() != "/a%2Fb?signature=test" || r.Header.Get("Content-Type") != "image/jpeg" || r.Header.Get("x-api-key") != "" {
+			t.Error("signed PUT changed in transit")
+		}
+	}))
+	defer storage.Close()
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "CONNECT" || r.Host != "203.0.113.1:8443" {
+			t.Error("expected pinned public IP")
+			w.WriteHeader(400)
+			return
+		}
+		up, err := net.Dial("tcp", storage.Listener.Addr().String())
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer up.Close()
+		down, rw, err := http.NewResponseController(w).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer down.Close()
+		fmt.Fprint(rw, "HTTP/1.1 200 OK\r\n\r\n")
+		if err := rw.Flush(); err != nil {
+			t.Error(err)
+			return
+		}
+		go io.Copy(up, down)
+		io.Copy(down, up)
+	}))
+	defer proxy.Close()
+	proxyURL, _ := url.Parse(proxy.URL)
+	req, err := http.NewRequest("PUT", "https://"+signedHost+"/a%2Fb?signature=test", strings.NewReader("new image"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "image/jpeg")
+	transport := storage.Client().Transport.(*http.Transport).Clone()
+	transport.DisableKeepAlives = true
+	rt := storageTransport{proxy: http.ProxyURL(proxyURL)}
+	resp, err := rt.roundTripPublic(req, []net.IPAddr{{IP: net.ParseIP("203.0.113.1")}}, transport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatal(resp.StatusCode)
 	}
 }
