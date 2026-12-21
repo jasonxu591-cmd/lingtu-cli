@@ -515,10 +515,12 @@ class Production:
             require(items and len({directory for _, directory, _ in items}) == len(items),
                     "批量生成须选择不重复的独立任务")
 
+        cooldown = remake_batch.server_batch.Cooldown()
+
         def run(item):
             locator, directory, resolution = item
             args = SimpleNamespace(command=operation, job=directory, cli=str(cli), env=data.get("env", "production"),
-                                   concurrency=1, pages=[1], individual=False, resolution=resolution)
+                                   concurrency=1, pages=[1], cooldown=cooldown, individual=False, resolution=resolution)
             try:
                 result = remake_batch.run_batch(args)
                 page = result["pages"][0]

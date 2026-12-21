@@ -29,11 +29,13 @@ type ImageBatchTask struct {
 }
 
 type ImageBatch struct {
-	ID      string           `json:"id"`
-	GroupID string           `json:"groupId"`
-	State   string           `json:"state,omitempty"`
-	Error   string           `json:"error,omitempty"`
-	Items   []ImageBatchTask `json:"items"`
+	Code              string           `json:"code,omitempty"`
+	RetryAfterSeconds int              `json:"retryAfterSeconds,omitempty"`
+	ID                string           `json:"id"`
+	GroupID           string           `json:"groupId"`
+	State             string           `json:"state,omitempty"`
+	Error             string           `json:"error,omitempty"`
+	Items             []ImageBatchTask `json:"items"`
 }
 
 func (c *Client) ImageBatch(ctx context.Context, operation, id string, request json.RawMessage) (ImageBatch, error) {

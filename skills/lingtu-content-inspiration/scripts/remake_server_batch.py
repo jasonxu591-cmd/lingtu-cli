@@ -5,6 +5,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 import subprocess
 import uuid
+import time
+import random
+import re
+import threading
 
 import remake_workflow as workflow
 
@@ -12,6 +16,32 @@ import remake_workflow as workflow
 def identity(ref):
     raw = ref[4:]
     return json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+
+
+class RateLimited(ValueError):
+    def __init__(self, error):
+        super().__init__("图片提交限流")
+        self.delay = error.get("retry_after_seconds")
+        self.rejected = error.get("upstream_code") == "BATCH_RATE_LIMITED"
+
+
+class Cooldown:
+    """Share a server-requested pause across parallel pages of this render."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.until = 0
+
+    def pause(self, delay):
+        with self.lock:
+            self.until = max(self.until, time.monotonic() + delay)
+
+    def wait(self):
+        while True:
+            with self.lock:
+                remaining = self.until - time.monotonic()
+            if remaining <= 0:
+                return
+            time.sleep(remaining + random.random())
 
 
 def invoke(args, cli, operation, *values):
@@ -24,6 +54,8 @@ def invoke(args, cli, operation, *values):
         except (ValueError, TypeError):
             error = {}
         kind = error.get("type", "unknown")
+        if error.get("http_status") == 429 or kind == "rate_limit":
+            raise RateLimited(error)
         hint = error.get("hint") or error.get("message") or "先查询原批次"
         raise ValueError(f"图片批次 {operation} 未确认（{kind}），{hint}")
     response = json.loads(result.stdout)
@@ -68,13 +100,14 @@ def prepare(args, cli, root, directory, selected, resolution):
                             "maxCredits": attempt["maxCredits"]})
             attempt.update(phase="batch_waiting", serverBatch=batch_id,
                            submissionStartedAt=datetime.now(timezone.utc).isoformat())
-        job.setdefault("serverBatches", {})[batch_id] = {"ref": ref, "members": members}
+        job.setdefault("serverBatches", {})[batch_id] = {"ref": ref, "members": members, "submitPending": True}
     return batch_id
 
 
 def apply_response(root, batch_id, data):
     with workflow.journal(root) as (_, job):
         record = job["serverBatches"][batch_id]
+        record.pop("submitPending", None)
         batch = data["batch"]
         refs, items = data["taskRefs"], batch["items"]
         workflow.require(record["ref"] == data["ref"] and batch["id"] == batch_id and batch["groupId"] == batch_id and
@@ -94,6 +127,7 @@ def apply_response(root, batch_id, data):
                              original.get("remoteId", item["id"]) == item["id"] and
                              (not original.get("remoteId") or original.get("ref") == ref),
                              "服务端子任务或引用发生变更")
+            original.pop("submissionStatus", None)
             original["remoteId"] = item["id"]
             original["ref"] = ref
             if item["state"] == "submitted" and original["phase"] == "batch_waiting":
@@ -104,6 +138,56 @@ def apply_response(root, batch_id, data):
         record["pendingPages"] = pending
         return {"id": batch_id, "ref": record["ref"], "state": record["state"],
                 "pendingPages": pending, "error": batch.get("error")}
+
+
+def mark_waiting(root, batch_id, status):
+    with workflow.journal(root) as (_, job):
+        for page in job["pages"]:
+            for attempt in page["attempts"]:
+                if attempt.get("serverBatch") == batch_id and attempt["phase"] == "batch_waiting":
+                    attempt["submissionStatus"] = status
+
+
+def advance(args, cli, root, batch_id, ref, operation):
+    cooldown = getattr(args, "cooldown", None) or Cooldown()
+    for retry in range(9):
+        if operation != "get" or retry:
+            cooldown.wait()
+        try:
+            if operation == "submit":
+                with workflow.journal(root) as (_, job):
+                    job["serverBatches"][batch_id].pop("submitPending", None)
+            data = invoke(args, cli, operation, ref)
+        except RateLimited as error:
+            delay = error.delay
+            # An ambiguous rejection can only be queried, never replayed.
+            if operation == "submit":
+                if error.rejected:
+                    with workflow.journal(root) as (_, job):
+                        job["serverBatches"][batch_id]["submitPending"] = True
+                else:
+                    operation = "get"
+        else:
+            result = apply_response(root, batch_id, data)
+            batch = data["batch"]
+            if operation == "get" or not result["pendingPages"]:
+                return result
+            # Older CLI versions preserve only the human-readable error.
+            match = re.fullmatch(r"图片提交限流，请在 ([0-9]+) 秒后继续原批次", batch.get("error") or "")
+            limited = batch.get("code") == "IMAGE_SUBMISSION_LIMIT" or match or batch.get("error") == "操作过于频繁，请稍后再试"
+            pending = [i for i in batch["items"] if i["state"] == "pending"]
+            if (not limited or any(i.get("uncertain") for i in batch["items"]) or
+                    any(i.get("taskState") != "not_started" or i.get("billingState") != "unfunded" for i in pending)):
+                return dict(result, needsAttention=True)
+            delay = int(match[1]) if match else batch.get("retryAfterSeconds")
+            operation = "continue"
+        mark_waiting(root, batch_id, "rate_limited")
+        if type(delay) is not int or delay < 1:
+            delay = min(60, 2 ** (retry + 1))
+        if retry == 8 or delay > 600:
+            return {"id": batch_id, "ref": ref, "needsAttention": True,
+                    "error": "限流等待已暂停，请保留原批次", "retryAfterSeconds": delay}
+        cooldown.pause(delay)
 
 
 def refresh(args, cli, root, directory, selected, fresh, resolution):
@@ -120,10 +204,16 @@ def refresh(args, cli, root, directory, selected, fresh, resolution):
     summaries = []
     for batch_id in existing:
         with workflow.journal(root) as (_, current):
-            ref = current["serverBatches"][batch_id]["ref"]
+            record = current["serverBatches"][batch_id]
+            ref = record["ref"]
         operation = "submit" if batch_id == created else "continue" if args.command == "continue" else "get"
+        # An interrupted wait before first POST or after confirmed rejection has no server group.
+        # The CLI still fences this original ref if another POST has started.
+        if operation == "continue" and record.get("submitPending"):
+            operation = "submit"
         try:
-            summaries.append(apply_response(root, batch_id, invoke(args, cli, operation, ref)))
+            summaries.append(advance(args, cli, root, batch_id, ref, operation))
         except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
+            mark_waiting(root, batch_id, "unconfirmed")
             summaries.append({"id": batch_id, "ref": ref, "needsAttention": True, "error": str(error)})
     return summaries

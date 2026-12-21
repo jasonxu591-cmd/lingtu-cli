@@ -143,6 +143,7 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 		return a.creationError(err, ref)
 	}
 	var request json.RawMessage
+	var marker string
 	if operation != "get" {
 		dir, err := imageBatchDir(ref)
 		if err != nil {
@@ -154,7 +155,7 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 		}
 		defer lock.Close()
 		if operation == "submit" {
-			marker := filepath.Join(dir, "started")
+			marker = filepath.Join(dir, "started")
 			if previous, err := os.ReadFile(marker); err == nil {
 				if string(previous) != ref.Encode() {
 					return a.creationError(core.Fail("conflict", "批次已绑定另一工作区或参数"), ref)
@@ -193,6 +194,14 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 	}
 	out, err := c.ImageBatch(ctx, operation, ref.ID, request)
 	if err != nil {
+		// Only the batch admission gate can certify no handler ran. Keep the
+		// marker on transport failures, generic 429s and every ambiguous response.
+		failure := core.Classify(err)
+		if operation == "submit" && failure.HTTPStatus == 429 && failure.UpstreamCode == "BATCH_RATE_LIMITED" {
+			if removeErr := os.Remove(marker); removeErr != nil {
+				return a.creationError(core.Fail("config", "无法更新限流记录，请核对原批次"), ref)
+			}
+		}
 		return a.creationError(err, ref)
 	}
 	return a.imageBatchResult(ref, out)
