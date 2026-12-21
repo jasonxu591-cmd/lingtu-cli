@@ -29,6 +29,7 @@ type ImageBatchTask struct {
 }
 
 type ImageBatch struct {
+	FailedItemID      string           `json:"failedItemId,omitempty"`
 	Code              string           `json:"code,omitempty"`
 	RetryAfterSeconds int              `json:"retryAfterSeconds,omitempty"`
 	ID                string           `json:"id"`
@@ -50,6 +51,8 @@ func (c *Client) ImageBatch(ctx context.Context, operation, id string, request j
 		err = c.HTTP.JSON(ctx, http.MethodPost, endpoint, request, &out)
 	case "get":
 		err = c.HTTP.JSON(ctx, http.MethodGet, endpoint+"/"+id, nil, &out)
+	case "recover":
+		err = c.HTTP.JSON(ctx, http.MethodPost, endpoint+"/"+id+"/recover", request, &out)
 	case "continue":
 		err = c.HTTP.JSON(ctx, http.MethodPost, endpoint+"/"+id+"/continue", nil, &out)
 	default:

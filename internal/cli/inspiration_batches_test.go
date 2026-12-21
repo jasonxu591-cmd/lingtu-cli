@@ -108,3 +108,48 @@ func TestImageBatchAdmissionLimitKeepsRequest(t *testing.T) {
 		t.Fatal(history, result)
 	}
 }
+
+func TestRecoverMissingBatchOnlyRegistersOriginal(t *testing.T) {
+	const id = "11111111-1111-4111-8111-111111111111"
+	const base = "/api/agent/creation/batches"
+	_, calls := ideaSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case base:
+			w.WriteHeader(429)
+		case base + "/" + id:
+			w.WriteHeader(404)
+		case base + "/" + id + "/recover":
+			fmt.Fprintf(w, `{"id":%q,"groupId":%q,"state":"pending","items":[{"id":"22222222-2222-4222-8222-222222222222","prompt":"主图","maxCredits":"18.5","state":"pending","taskState":"not_started","billingState":"unfunded"}]}`, id, id)
+		default:
+			t.Error("unexpected paid operation")
+		}
+	})
+	file := filepath.Join(t.TempDir(), "batch.json")
+	request := fmt.Sprintf(`{"requestId":%q,"items":[{"input":{"prompt":"主图","resolution":"4K"},"maxCredits":"18.5"}]}`, id)
+	if err := os.WriteFile(file, []byte(request), 0600); err != nil {
+		t.Fatal(err)
+	}
+	command := []string{"inspiration", "images", "batches"}
+	code, result, _, errText := createInvoke(t, append(command, "prepare", "--request-file", file, "--organization", "original", "--json")...)
+	if code != 0 || len(calls()) != 0 {
+		t.Fatal(code, result, errText, calls())
+	}
+	ref := result["data"].(map[string]any)["ref"].(string)
+
+	if code, _, _, _ = createInvoke(t, append(command, "recover", ref, "--json")...); code == 0 || len(calls()) != 0 {
+		t.Fatal("needs original marker")
+	}
+	if code, _, _, _ = createInvoke(t, append(command, "submit", ref, "--json")...); code == 0 {
+		t.Fatal("expected 429")
+	}
+	if code, _, _, _ = createInvoke(t, append(command, "continue", ref, "--json")...); code == 0 || len(calls()) != 2 {
+		t.Fatal("continue replayed missing group")
+	}
+	if code, _, _, errText = createInvoke(t, append(command, "recover", ref, "--json")...); code != 0 {
+		t.Fatal(errText)
+	}
+	history := calls()
+	if len(history) != 4 || history[2].Method != "GET" || history[3].Method != "POST" || !reflect.DeepEqual(history[0].Body, history[3].Body) {
+		t.Fatal(history)
+	}
+}

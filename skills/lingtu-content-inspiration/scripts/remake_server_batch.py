@@ -44,6 +44,10 @@ class Cooldown:
             time.sleep(remaining + random.random())
 
 
+class BatchFailure(ValueError):
+    pass
+
+
 def invoke(args, cli, operation, *values):
     command = [str(cli), "--env", args.env, "--request-timeout", "4m",
                "inspiration", "images", "batches", operation, *values, "--json"]
@@ -56,8 +60,20 @@ def invoke(args, cli, operation, *values):
         kind = error.get("type", "unknown")
         if error.get("http_status") == 429 or kind == "rate_limit":
             raise RateLimited(error)
-        hint = error.get("hint") or error.get("message") or "先查询原批次"
-        raise ValueError(f"图片批次 {operation} 未确认（{kind}），{hint}")
+        messages = {
+            400: "请求参数无效，请检查图片规格和提示词。",
+            401: "登录已失效，请重新登录原账号。",
+            402: "算力不足，请核对原工作区余额和授权。",
+            403: "没有操作权限，请核对原账号和工作区。",
+            404: "原批次未找到或无权访问（404）。核对原工作区和历史任务后，可用 recover 恢复原单页请求。",
+            409: "原参数或历史任务冲突，请核对原记录，勿新建重复任务。",
+        }
+        status = error.get("http_status")
+        if status in messages:
+            raise BatchFailure(messages[status])
+        if kind in ("conflict", "config"):
+            raise BatchFailure("原批次档案或工作区不匹配，请检查原机的 CLI 记录。")
+        raise BatchFailure("提交结果未确认，请检查连接并查询原批次，勿重复提交。")
     response = json.loads(result.stdout)
     workflow.require(response.get("ok") is True, "批次响应无效")
     return response["data"]
@@ -127,7 +143,17 @@ def apply_response(root, batch_id, data):
                              original.get("remoteId", item["id"]) == item["id"] and
                              (not original.get("remoteId") or original.get("ref") == ref),
                              "服务端子任务或引用发生变更")
-            original.pop("submissionStatus", None)
+            if item["state"] == "submitted" or batch.get("state"):
+                original.pop("submissionError", None)
+                original.pop("submissionStatus", None)
+            elif original.get("submissionStatus") != "blocked":
+                original.pop("submissionError", None)
+                original.pop("submissionStatus", None)
+            if (item["state"] == "pending" and batch.get("error") and
+                    batch.get("failedItemId", item["id"]) == item["id"] and
+                    batch.get("code") != "IMAGE_SUBMISSION_LIMIT"):
+                original["submissionStatus"] = "blocked"
+                original["submissionError"] = batch["error"][:220]
             original["remoteId"] = item["id"]
             original["ref"] = ref
             if item["state"] == "submitted" and original["phase"] == "batch_waiting":
@@ -140,12 +166,16 @@ def apply_response(root, batch_id, data):
                 "pendingPages": pending, "error": batch.get("error")}
 
 
-def mark_waiting(root, batch_id, status):
+def mark_waiting(root, batch_id, status, reason=None):
     with workflow.journal(root) as (_, job):
         for page in job["pages"]:
             for attempt in page["attempts"]:
                 if attempt.get("serverBatch") == batch_id and attempt["phase"] == "batch_waiting":
                     attempt["submissionStatus"] = status
+                    if reason:
+                        attempt["submissionError"] = reason
+                    else:
+                        attempt.pop("submissionError", None)
 
 
 def advance(args, cli, root, batch_id, ref, operation):
@@ -157,7 +187,7 @@ def advance(args, cli, root, batch_id, ref, operation):
             if operation == "submit":
                 with workflow.journal(root) as (_, job):
                     job["serverBatches"][batch_id].pop("submitPending", None)
-            data = invoke(args, cli, operation, ref)
+            data = invoke(args, cli, "get" if operation == "verify" else operation, ref)
         except RateLimited as error:
             delay = error.delay
             # An ambiguous rejection can only be queried, never replayed.
@@ -170,6 +200,18 @@ def advance(args, cli, root, batch_id, ref, operation):
         else:
             result = apply_response(root, batch_id, data)
             batch = data["batch"]
+            if operation in {"recover", "verify"}:
+                # Registration never submits. Bind and validate the returned child
+                # before permitting a separate continuation under the same lock.
+                if any(i.get("uncertain") for i in batch["items"]):
+                    return dict(result, needsAttention=True)
+                if not result["pendingPages"]:
+                    return result
+                workflow.require(all(i.get("taskState") == "not_started" and
+                                     i.get("billingState") == "unfunded" for i in batch["items"]),
+                                 "原请求已有任务或冻结记录，停止自动续跑")
+                operation = "continue"
+                continue
             if operation == "get" or not result["pendingPages"]:
                 return result
             # Older CLI versions preserve only the human-readable error.
@@ -188,12 +230,13 @@ def advance(args, cli, root, batch_id, ref, operation):
             return {"id": batch_id, "ref": ref, "needsAttention": True,
                     "error": "限流等待已暂停，请保留原批次", "retryAfterSeconds": delay}
         cooldown.pause(delay)
+    return {"id": batch_id, "ref": ref, "needsAttention": True, "error": "原批次已登记，请稍后继续。"}
 
 
 def refresh(args, cli, root, directory, selected, fresh, resolution):
     existing = list(dict.fromkeys(a["serverBatch"] for _, a in selected if a.get("serverBatch")
                                   and a["phase"] in {"batch_waiting", "submission_started"}))
-    if args.command == "continue":
+    if args.command in {"continue", "recover"}:
         workflow.require(len(existing) == 1, "继续时用 --pages 选择同一个待处理批次")
     created = None
     if args.command == "submit" and fresh and not existing:
@@ -206,7 +249,25 @@ def refresh(args, cli, root, directory, selected, fresh, resolution):
         with workflow.journal(root) as (_, current):
             record = current["serverBatches"][batch_id]
             ref = record["ref"]
+            if args.command == "recover":
+                workflow.require(len(record["members"]) == 1 and len(selected) == 1,
+                                 "仅可恢复单页原批次")
+                attempt = selected[0][1]
+                workflow.require(current.get("approved") and attempt["id"] == record["members"][0]["attemptId"]
+                                 and workflow.sha(Path(attempt["requestFile"])) == attempt["requestHash"],
+                                 "原请求已改变或缺少创作授权，已停止恢复")
+                workflow.enforce_limit(current)
         operation = "submit" if batch_id == created else "continue" if args.command == "continue" else "get"
+        if args.command == "recover":
+            if attempt.get("remoteId") or attempt.get("task") or attempt.get("file"):
+                # Never recreate a batch whose child was observed, even on a 404.
+                operation = "verify" if attempt["phase"] == "batch_waiting" else "get"
+            elif record.get("submitPending"):
+                operation = "submit"
+            else:
+                workflow.require(len(current["pages"][selected[0][0]-1]["attempts"]) == 1 and
+                                 attempt["phase"] == "batch_waiting", "存在其他尝试，请先核对历史记录")
+                operation = "recover"
         # An interrupted wait before first POST or after confirmed rejection has no server group.
         # The CLI still fences this original ref if another POST has started.
         if operation == "continue" and record.get("submitPending"):
@@ -214,6 +275,7 @@ def refresh(args, cli, root, directory, selected, fresh, resolution):
         try:
             summaries.append(advance(args, cli, root, batch_id, ref, operation))
         except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
-            mark_waiting(root, batch_id, "unconfirmed")
+            reason = str(error) if isinstance(error, (BatchFailure, ValueError)) and not isinstance(error, json.JSONDecodeError) else "响应中断或格式异常，请查询原批次，勿重复提交。"
+            mark_waiting(root, batch_id, "unconfirmed", reason[:220])
             summaries.append({"id": batch_id, "ref": ref, "needsAttention": True, "error": str(error)})
     return summaries

@@ -490,7 +490,7 @@ class Production:
 
     def render(self, data):
         operation = data["operation"]
-        require(operation in {"submit", "get", "continue"}, "请选择提交或恢复方式")
+        require(operation in {"submit", "get", "continue", "recover"}, "请选择提交或恢复方式")
         concurrency = data.get("parallel", 4)
         require(type(concurrency) is int and 1 <= concurrency <= 8, "并行任务数须在 1–8 之间")
         cli = Path(data["cli"]).expanduser()
@@ -525,6 +525,7 @@ class Production:
                 result = remake_batch.run_batch(args)
                 page = result["pages"][0]
                 return {"item": locator, "state": page.get("state"), "originalPath": page.get("originalPath"),
+                        "error": next((r["error"] for r in result["batches"] if r.get("error")), None),
                         "needsAttention": any(r.get("needsAttention") for r in result["pages"] + result["batches"])}
             except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
                 return {"item": locator, "state": "needs-review", "needsAttention": True}

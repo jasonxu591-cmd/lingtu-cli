@@ -102,7 +102,7 @@ func (a *App) imageBatchCommands() *cobra.Command {
 	prepare.Flags().StringVar(&file, "request-file", "", "包含 requestId 与 items 的批次 JSON")
 	prepare.Flags().StringVar(&resolution, "resolution", "1K", "统一分辨率；默认 1K")
 	root.AddCommand(prepare)
-	for _, op := range []string{"submit", "get", "continue"} {
+	for _, op := range []string{"submit", "get", "continue", "recover"} {
 		root.AddCommand(&cobra.Command{Use: op + " <batch-ref>", Args: argsN(1),
 			RunE: func(cmd *cobra.Command, args []string) error {
 				ref, err := a.reference(imageBatchCapability, args[0])
@@ -137,6 +137,17 @@ func imageBatchDir(ref tasks.Reference) (string, error) {
 	return dir, nil
 }
 
+func originalImageBatch(dir string, ref tasks.Reference) (json.RawMessage, error) {
+	request, err := readFile(filepath.Join(dir, "request.json"), maxImageBatchRequest)
+	var saved create.ImageBatchRequest
+	original, indexErr := os.ReadFile(filepath.Join(dir, "ref"))
+	if err != nil || indexErr != nil || string(original) != imageBatchBinding(ref, request) ||
+		json.Unmarshal(request, &saved) != nil || saved.RequestID != ref.ID || len(saved.Items) != ref.Count {
+		return nil, core.Fail("config", "批次原始请求或引用不可用")
+	}
+	return request, nil
+}
+
 func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation string) error {
 	c, err := a.ideaReferenceClient(ref)
 	if err != nil {
@@ -164,19 +175,31 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 			} else if !os.IsNotExist(err) {
 				return a.creationError(core.Fail("config", "无法读取批次提交记录"), ref)
 			} else {
-				request, err = readFile(filepath.Join(dir, "request.json"), maxImageBatchRequest)
-				var saved create.ImageBatchRequest
-				original, indexErr := os.ReadFile(filepath.Join(dir, "ref"))
-				if err != nil || indexErr != nil || string(original) != imageBatchBinding(ref, request) ||
-					json.Unmarshal(request, &saved) != nil || saved.RequestID != ref.ID || len(saved.Items) != ref.Count {
-					return a.creationError(core.Fail("config", "批次原始请求或引用不可用"), ref)
+				request, err = originalImageBatch(dir, ref)
+				if err != nil {
+					return a.creationError(err, ref)
 				}
 				if err := config.Atomic(marker, []byte(ref.Encode()), 0600); err != nil {
 					return a.creationError(err, ref)
 				}
 			}
 		} else {
+			// Recovery is registration-only. The workflow verifies child refs,
+			// prompts and budgets before a separate, explicit continuation.
+			if operation == "recover" {
+				marker, markerErr := os.ReadFile(filepath.Join(dir, "started"))
+				if markerErr != nil || string(marker) != ref.Encode() || ref.Count != 1 {
+					return a.creationError(core.Fail("conflict", "原单页提交记录不匹配，已停止恢复"), ref)
+				}
+				request, err = originalImageBatch(dir, ref)
+				if err != nil {
+					return a.creationError(err, ref)
+				}
+			}
 			current, err := c.ImageBatch(ctx, "get", ref.ID, nil)
+			if operation == "recover" && err != nil && core.Classify(err).HTTPStatus == 404 {
+				current, err = c.ImageBatch(ctx, "recover", ref.ID, request)
+			}
 			if err != nil {
 				return a.creationError(err, ref)
 			}
@@ -187,7 +210,7 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 			for _, item := range current.Items {
 				pending = pending || item.State == "pending" || item.Uncertain
 			}
-			if !pending {
+			if !pending || operation == "recover" {
 				return a.imageBatchResult(ref, current)
 			}
 		}

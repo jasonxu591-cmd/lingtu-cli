@@ -143,7 +143,7 @@ def run_batch(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["submit", "get", "continue"])
+    parser.add_argument("command", choices=["submit", "get", "continue", "recover"])
     parser.add_argument("--job", required=True)
     parser.add_argument("--cli", required=True)
     parser.add_argument("--env", required=True)
