@@ -307,7 +307,7 @@ Windows 若使用本机 HTTP 代理，在启动 CLI 的 PowerShell 中设置 `$e
 - GET `/openapi/tiktok/creatorAccount/location/search`：creatorId、searchQuery；返回 locations，locationId 与 locationName 成对。
 - POST `/openapi/tiktokshop/creatorAccount/photo/upload`：multipart form 的 creatorId、file、returnCoverFileId=true；返回 photoFile.photoUri、coverFileId。
 - Business 账号 authSource=TIKTOK_BUSINESS_ACCOUNT_API，platform=TIKTOK_BUSINESS。视频使用 tiktokBusiness（可选布尔值 isAdsOnly，不传 privacyLevel），图文使用 tiktokBusinessPhoto（要求 privacyLevel，有序整数 businessIds，最多15张 JPG/JPEG/WEBP，每张≤10MB）。
-- Shop 视频 tiktokShop 可传 musicInfo、preCheck、preCheckOvertime（开启超时固定1800秒）、isAiGenerated、coverUri、coverTimestampMs。图文仍只传 tiktokShopPhoto 的图片、商品、musicInfo，不混入视频字段。
+- Shop 视频 tiktokShop 可传 musicInfo、preCheck、preCheckOvertime（开启超时固定1800秒）、isAiGenerated、coverUri、coverTimestampMs。Shop 图文可在 tiktokShopPhoto 中传图片、商品、musicInfo 和 isAiGenerated。
 - Business 视频 musicSoundInfo={musicSoundId,musicSoundName,musicSoundArtist,musicSoundVolume,videoOriginalSoundVolume}，音量0～100；Business图文去掉两个音量。locationInfo 的 ID/名称成对。品牌声明和AI标识按各场景发送。
 - 顶层 coverFileId 与上传封面返回值一致；有上传封面时不传截帧。不带货视频使用 Business（platform=TIKTOK_BUSINESS），不再支持 Login Kit。
 - POST `/openapi/creatorPost/{cancel,submit,sync}`：postId。update：postId/title/scheduledAt/scheduledTz及各场景配置，不替换主素材。reschedule：postIds/durationHours（1～24），返回 successCount/failedList。

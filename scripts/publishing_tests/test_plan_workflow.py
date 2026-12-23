@@ -366,14 +366,16 @@ class FolderWorkflowTests(unittest.TestCase):
         rows = [{'creator_username': 'alice', 'platform': 'tiktok_shop', 'media_type': 'photo',
                  'title': 'Caption', 'image_files': [str(p) for p in paths],
                  'product_id': 'p', 'product_title': 'Name', 'timezone': 'America/Los_Angeles',
-                 'publish_options': {'publishImmediately': True}}]
+                 'publish_options': {'publishImmediately': True, 'isAiGenerated': True}}]
         with mock.patch.object(cli, 'creator_can_publish_photo', return_value=(True, '')):
             preview = self.run_cli('preview', '--items', json.dumps(rows))
             self.assertEqual(preview['needs_edit_count'], 0)
+            self.assertIs(preview['rows'][0]['publish_options']['isAiGenerated'], True)
             self.batch = preview['batch']
             with mock.patch.object(cli, 'upload_file', side_effect=[{'id': '2'}, {'id': '1'}]) as upload, \
                  mock.patch.object(cli, 'create_post', return_value={'postId': 'p'}) as post:
                 self.publish('--confirm')
+                self.assertIs(post.call_args.kwargs['options']['isAiGenerated'], True)
                 self.assertEqual([c.args[0] for c in upload.call_args_list], [str(p) for p in paths])
                 self.assertEqual(post.call_args.kwargs['business_ids'], ['2', '1'])
 

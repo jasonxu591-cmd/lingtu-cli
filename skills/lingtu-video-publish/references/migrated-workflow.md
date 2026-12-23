@@ -7,7 +7,7 @@
 | platform | media-type | 功能 |
 |---|---|---|
 | tiktok_shop | video | 商品、平台配乐、预审、AI标识、上传或截帧封面 |
-| tiktok_shop | photo | 多图单商品锚点、平台配乐 |
+| tiktok_shop | photo | 多图单商品锚点、平台配乐、AI 标识 |
 | tiktok_business | video | 不带货，商用配乐与两个音量、地域、互动、品牌声明、AI标识、封面 |
 | tiktok_business | photo | 不带货不带货图文，隐私、评论、品牌声明、选曲或自动配乐、地域 |
 
@@ -40,6 +40,8 @@ lingtu publish preview --batch BATCH_ID --items '<完整条目数组>'
 ```
 
 Agent 根据对话将设置直接放入每条的 publish_options 对象，不要求用户理解接口字段，不创建设置文件。更新条目后重新预览并取得确认。也可在扫描素材目录时用 --settings '<设置JSON对象>' 为全批提供默认设置。
+
+带货图文和视频均可用 `--settings '{"isAiGenerated":true}'` 开启 TikTok 原生 AI 生成内容标识。逐条设置时将该布尔值放入 `publish_options`，预览时逐条展示。传 `false` 表示关闭，省略时不发送该字段。
 
 带货视频设置示例：
 

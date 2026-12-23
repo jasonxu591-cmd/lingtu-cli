@@ -33,6 +33,23 @@ class ScenarioRequestTests(unittest.TestCase):
         self.assertTrue(body['tiktokShop']['isAiGenerated'])
         self.assertNotIn('tiktokBusiness', body)
 
+    def test_shop_photo_ai_label(self):
+        for options in ({}, {'isAiGenerated': True}, {'isAiGenerated': False}):
+            with self.subTest(options=options):
+                body = self.create('tiktok_shop', 'PHOTO', business_ids=['102', '100'],
+                                   product_id='p1', product_title='Name', product_source='SHOP',
+                                   options=options)
+                photo = body['tiktokShopPhoto']
+                if options:
+                    self.assertIs(photo['isAiGenerated'], options['isAiGenerated'])
+                else:
+                    self.assertNotIn('isAiGenerated', photo)
+                self.assertNotIn('tiktokShop', body)
+
+    def test_shop_photo_still_rejects_video_options(self):
+        with self.assertRaisesRegex(SystemExit, 'preCheck'):
+            validate_scenario({'isAiGenerated': True, 'preCheck': True}, 'tiktok_shop', 'photo')
+
     def test_business_video_maps_sound_volumes_and_location(self):
         body = self.create('tiktok_business', options={
             'musicInfo': {'id': 'clip123', 'title': 'Tune', 'musicSoundVolume': 0, 'videoOriginalSoundVolume': 100},

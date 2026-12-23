@@ -53,7 +53,7 @@ def validate_scenario(options: dict, platform: str, media: str) -> None:
     if platform == 'tiktok_shop' and media == 'video':
         allowed |= {'preCheck', 'preCheckOvertime', 'isAiGenerated', 'coverFile', 'coverTimestampMs', 'musicInfo'}
     elif platform == 'tiktok_shop':
-        allowed |= {'musicInfo'}
+        allowed |= {'musicInfo', 'isAiGenerated'}
     elif platform == 'tiktok_business':
         allowed |= {'disableComment', 'brandContentToggle', 'brandOrganicToggle', 'musicInfo', 'locationInfo'}
         allowed |= {'privacyLevel', 'autoAddMusic'} if media == 'photo' else {'coverFile', 'coverTimestampMs', 'disableDuet', 'disableStitch', 'aigc', 'isAdsOnly'}
