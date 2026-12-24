@@ -70,7 +70,7 @@ func (c *Client) CreationModels(ctx context.Context, tier string) (json.RawMessa
 }
 func (c *Client) Creation(ctx context.Context, method, path, id string, body any) (CreationTask, error) {
 	var out CreationTask
-	err := c.HTTP.JSON(ctx, method, "/api/agent/creation/"+path, body, &out)
+	err := c.imageAwareJSON(ctx, method, "/api/agent/creation/"+path, body, &out)
 	if err != nil {
 		e := core.Classify(err)
 		e.OperationID = id

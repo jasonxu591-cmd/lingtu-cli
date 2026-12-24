@@ -107,7 +107,7 @@ func (c *Client) PreviewCreation(ctx context.Context, body any) (BillingPreview,
 	if !ValidOrganization(c.HTTP.Organization) {
 		return out, core.Invalid("请先使用 lingtu inspiration workspace list 和 workspace use <id> 选择扣费工作区")
 	}
-	err := c.HTTP.JSON(ctx, "POST", "/api/agent/creation/preview", body, &out)
+	err := c.imageAwareJSON(ctx, "POST", "/api/agent/creation/preview", body, &out)
 	if err != nil {
 		return out, err
 	}

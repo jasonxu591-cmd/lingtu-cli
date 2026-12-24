@@ -57,12 +57,16 @@ func (a *App) creationPrepareCommand(kind string, local bool) *cobra.Command {
 		use = operation
 		n = 0
 	}
-	cmd := &cobra.Command{Use: use, Args: argsN(n), Short: "提交创作任务；prepare 仅本地建档，不联网、不扣算力", RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: use, Args: argsN(n), Short: "提交创作任务；prepare 仅本地建档，不联网、不扣算力", RunE: func(cmd *cobra.Command, args []string) (runErr error) {
 		if requestID == "" {
 			requestID = uuid()
 		}
 		if !create.ValidCreationID(requestID) {
 			return core.Invalid("request-id 必须为 UUID")
+		}
+		attempt := imageAttempt{Operation: operation, Stage: "input_file"}
+		if kind == "image" {
+			defer func() { a.finishImage(requestID, attempt, &runErr) }()
 		}
 		var input any
 		if kind == "tiktok" {
@@ -78,11 +82,13 @@ func (a *App) creationPrepareCommand(kind string, local bool) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			attempt.Stage = "input_json"
 			var value map[string]any
 			if json.Unmarshal(b, &value) != nil || value == nil {
 				return core.Invalid("创作请求须为 JSON 对象")
 			}
 			if kind == "image" {
+				attempt.Stage = "resolution"
 				if err := applyImageResolution(value, resolution, cmd.Flags().Changed("resolution")); err != nil {
 					return err
 				}
@@ -94,6 +100,7 @@ func (a *App) creationPrepareCommand(kind string, local bool) *cobra.Command {
 			}
 			input = value
 		}
+		attempt.Stage = "budget"
 		if budget == "" {
 			if kind == "video" {
 				return core.Invalid("视频须按实时目录提供 --max-credits，不使用图片默认价格")
@@ -114,6 +121,7 @@ func (a *App) creationPrepareCommand(kind string, local bool) *cobra.Command {
 		if !create.ValidBudget(budget) {
 			return core.Invalid("--max-credits 须为大于零、最多一位小数的算力上限")
 		}
+		attempt.Stage = "workspace"
 		cfg, err := config.Load()
 		if err != nil {
 			return err
@@ -136,6 +144,7 @@ func (a *App) creationPrepareCommand(kind string, local bool) *cobra.Command {
 			}
 			r.Organization = c.HTTP.Organization
 		}
+		attempt.Stage = "local_index"
 		if err = tasks.Save(r); err != nil {
 			return a.creationError(err, r)
 		}
@@ -146,16 +155,18 @@ func (a *App) creationPrepareCommand(kind string, local bool) *cobra.Command {
 			}
 			return a.result(data)
 		}
+		attempt.Stage = "workspace"
 		c, err := a.createClient(true)
 		if err != nil {
 			e := core.Classify(err)
 			e.OperationID = requestID
 			return e
 		}
-		task, err := a.submitIdeaCreation(cmd.Context(), c, &r, map[string]any{"kind": kind, "requestId": requestID, "input": input, "maxCredits": budget})
+		task, err := a.submitIdeaCreation(cmd.Context(), c, &r, &attempt, map[string]any{"kind": kind, "requestId": requestID, "input": input, "maxCredits": budget})
 		if err != nil {
 			return a.creationError(err, r)
 		}
+		attempt.State = task.State
 		return a.creationResult(task, r)
 	}}
 	if kind == "tiktok" {
@@ -202,16 +213,23 @@ func (a *App) creationCommands(root *cobra.Command) {
 		return a.result(media)
 	}})
 	images.AddCommand(a.creationModelsCommand("image"), a.creationPrepareCommand("image", false), a.creationPrepareCommand("image", true))
-	images.AddCommand(a.imageBatchCommands())
+	images.AddCommand(a.imageBatchCommands(), a.imageDiagnoseCommand())
 	taskRoot := &cobra.Command{Use: "tasks", Short: "创作任务；引用绑定原系统、环境与地址"}
 	var budget, requestFile, kind, resolution string
-	submit := &cobra.Command{Use: "submit <ref>", Args: argsN(1), Short: "直接提交已在本地建档的创作请求；无需报价或预算确认", RunE: func(cmd *cobra.Command, args []string) error {
+	submit := &cobra.Command{Use: "submit <ref>", Args: argsN(1), Short: "直接提交已在本地建档的创作请求；无需报价或预算确认", RunE: func(cmd *cobra.Command, args []string) (runErr error) {
+		attempt := imageAttempt{Operation: "submit", Stage: "arguments"}
+		if kind == "image" {
+			if ref, decodeErr := tasks.Decode(args[0]); decodeErr == nil && ref.Environment == a.Environment && ref.System == "create" && ref.Capability == "inspiration" && create.ValidCreationID(ref.ID) {
+				defer func() { a.finishImage(ref.ID, attempt, &runErr) }()
+			}
+		}
 		if !create.ValidBudget(budget) || (kind != "image" && kind != "tiktok" && kind != "video") || requestFile == "" {
 			return core.Invalid("需要 --kind image/tiktok/video、--request-file 和内部 --max-credits")
 		}
 		if cmd.Flags().Changed("resolution") && kind != "image" {
 			return core.Invalid("--resolution 仅用于 --kind image；视频分辨率请写入原请求 JSON")
 		}
+		attempt.Stage = "workspace"
 		r, err := a.reference(inspirationCreation, args[0])
 		if err != nil {
 			return err
@@ -219,15 +237,18 @@ func (a *App) creationCommands(root *cobra.Command) {
 		if !create.ValidCreationID(r.ID) {
 			return core.Invalid("创作任务 ID 无效")
 		}
+		attempt.Stage = "input_file"
 		b, err := readFile(requestFile, 60000)
 		if err != nil {
 			return err
 		}
+		attempt.Stage = "input_json"
 		var input map[string]any
 		if json.Unmarshal(b, &input) != nil || input == nil {
 			return core.Invalid("请求须为 JSON 对象")
 		}
 		if kind == "image" {
+			attempt.Stage = "resolution"
 			if err := applyImageResolution(input, resolution, cmd.Flags().Changed("resolution")); err != nil {
 				return err
 			}
@@ -237,17 +258,20 @@ func (a *App) creationCommands(root *cobra.Command) {
 				return err
 			}
 		}
+		attempt.Stage = "workspace"
 		c, err := a.ideaReferenceClient(r)
 		if err != nil {
 			return a.creationError(err, r)
 		}
+		attempt.Stage = "local_index"
 		if err = tasks.Save(r); err != nil {
 			return a.creationError(err, r)
 		}
-		task, err := a.submitIdeaCreation(cmd.Context(), c, &r, map[string]any{"requestId": r.ID, "kind": kind, "input": input, "maxCredits": budget})
+		task, err := a.submitIdeaCreation(cmd.Context(), c, &r, &attempt, map[string]any{"requestId": r.ID, "kind": kind, "input": input, "maxCredits": budget})
 		if err != nil {
 			return a.creationError(err, r)
 		}
+		attempt.State = task.State
 		return a.creationResult(task, r)
 	}}
 	submit.Flags().StringVar(&budget, "max-credits", "", "内部算力上限，不要求人工确认")
@@ -259,7 +283,7 @@ func (a *App) creationCommands(root *cobra.Command) {
 		operation := op
 		var timeout time.Duration
 		var directory string
-		cmd := &cobra.Command{Use: op + " <ref>", Args: argsN(1), RunE: func(cmd *cobra.Command, args []string) error {
+		cmd := &cobra.Command{Use: op + " <ref>", Args: argsN(1), RunE: func(cmd *cobra.Command, args []string) (runErr error) {
 			r, err := a.reference(inspirationCreation, args[0])
 			if err != nil {
 				return err
@@ -267,6 +291,16 @@ func (a *App) creationCommands(root *cobra.Command) {
 			if !create.ValidCreationID(r.ID) {
 				return core.Invalid("创作任务 ID 无效")
 			}
+			var task create.CreationTask
+			attempt := imageAttempt{Operation: operation, Stage: "query"}
+			defer func() {
+				if runErr != nil && (task.Kind == "image" || (task.Kind == "" && a.hasImageHistory(r.ID))) {
+					if task.Kind == "image" && task.State == "failed" {
+						attempt.Stage = "generation"
+					}
+					a.finishImage(r.ID, attempt, &runErr)
+				}
+			}()
 			c, err := a.ideaReferenceClient(r)
 			if err != nil {
 				return a.creationError(err, r)
@@ -280,7 +314,6 @@ func (a *App) creationCommands(root *cobra.Command) {
 				ctx, cancel = context.WithTimeout(ctx, timeout)
 				defer cancel()
 			}
-			var task create.CreationTask
 			for {
 				task, err = c.Creation(ctx, "GET", "tasks/"+r.ID, r.ID, nil)
 				if err != nil {
@@ -297,6 +330,7 @@ func (a *App) creationCommands(root *cobra.Command) {
 				}
 			}
 			if operation == "download" {
+				attempt.Stage = "download"
 				if directory == "" {
 					return core.Invalid("请使用 --directory 指定已有下载目录")
 				}

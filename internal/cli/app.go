@@ -86,6 +86,9 @@ func (a *App) Run(ctx context.Context, args []string) int {
 			if e.RequestID != "" {
 				fmt.Fprintln(a.Err, "请求 ID:", e.RequestID)
 			}
+			if e.Stage != "" && e.ElapsedMS == nil {
+				fmt.Fprintln(a.Err, "阶段:", e.Stage)
+			}
 			if e.ElapsedMS != nil {
 				fmt.Fprintf(a.Err, "阶段: %s（%d ms）\n", e.Stage, *e.ElapsedMS)
 			}

@@ -24,6 +24,8 @@ const MaxJSON = 8 << 20
 
 var requiredCreditsPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,14})\.[0-9]$`)
 
+var creationHeaderID = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+
 var organizationContextID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,191}$`)
 
 func ValidateOrigin(raw, environment string) error {
@@ -251,7 +253,8 @@ func (c *Client) requestLimit(ctx context.Context, method, path string, body any
 	req.Header.Set("Accept", accept)
 	req.Header.Set("User-Agent", "lingtu-cli/"+c.Version)
 	for k, v := range headers {
-		if k != "Idempotency-Key" {
+		if k != "Idempotency-Key" && !(k == "X-Creation-Request-Id" && c.Service == "create" && method == "POST" &&
+			(path == "/api/agent/creation/preview" || path == "/api/agent/creation/tasks" || path == "/api/agent/creation/batches") && creationHeaderID.MatchString(v)) {
 			return nil, "", Invalid("不支持此请求头")
 		}
 		req.Header.Set(k, v)
@@ -332,6 +335,12 @@ func (c *Client) requestLimit(ctx context.Context, method, path string, body any
 		var v map[string]any
 		if json.Unmarshal(data, &v) == nil {
 			e.UpstreamCode = v["code"]
+			if c.Service == "create" && headers["X-Creation-Request-Id"] != "" {
+				if diagnostic, ok := v["diagnostic"].(map[string]any); ok {
+					e.RemoteStage, _ = diagnostic["stage"].(string)
+					e.RemoteReason, _ = diagnostic["reason"].(string)
+				}
+			}
 			if nested, ok := v["error"].(map[string]any); ok {
 				if x := nested["code"]; x != nil {
 					e.UpstreamCode = x

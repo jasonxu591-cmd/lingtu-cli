@@ -6,6 +6,9 @@ import (
 )
 
 type Error struct {
+	// Never serialize unchecked response fields. The adapter maps known values only.
+	RemoteStage        string  `json:"-"`
+	RemoteReason       string  `json:"-"`
 	HTTPStatus         int     `json:"http_status,omitempty"`
 	UpstreamMessage    string  `json:"upstream_message,omitempty"`
 	Type               string  `json:"type"`

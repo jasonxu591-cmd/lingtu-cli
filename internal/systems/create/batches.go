@@ -48,7 +48,7 @@ func (c *Client) ImageBatch(ctx context.Context, operation, id string, request j
 	var err error
 	switch operation {
 	case "submit":
-		err = c.HTTP.JSON(ctx, http.MethodPost, endpoint, request, &out)
+		err = c.imagePost(ctx, endpoint, id, request, &out)
 	case "get":
 		err = c.HTTP.JSON(ctx, http.MethodGet, endpoint+"/"+id, nil, &out)
 	case "recover":

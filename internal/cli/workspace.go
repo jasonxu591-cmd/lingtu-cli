@@ -118,7 +118,8 @@ func (a *App) ideaReferenceClient(r tasks.Reference) (*create.Client, error) {
 // Submit video with its explicit cap using the public single-POST contract.
 // Image and extraction previews validate the selected workspace and its balance.
 // The image server obtains a real-time quote and reserves that amount within the submitted cap.
-func (a *App) submitIdeaCreation(ctx context.Context, c *create.Client, r *tasks.Reference, body map[string]any) (create.CreationTask, error) {
+func (a *App) submitIdeaCreation(ctx context.Context, c *create.Client, r *tasks.Reference, attempt *imageAttempt, body map[string]any) (create.CreationTask, error) {
+	attempt.Stage = "workspace"
 	if body["kind"] == "tiktok" {
 		input, ok := body["input"].(map[string]any)
 		var raw string
@@ -146,6 +147,7 @@ func (a *App) submitIdeaCreation(ctx context.Context, c *create.Client, r *tasks
 	if body["kind"] == "video" {
 		return c.Creation(ctx, "POST", "tasks", r.ID, body)
 	}
+	attempt.Stage = "preview"
 	preview, err := c.PreviewCreation(ctx, body)
 	if err != nil {
 		return create.CreationTask{}, err
@@ -158,12 +160,15 @@ func (a *App) submitIdeaCreation(ctx context.Context, c *create.Client, r *tasks
 		v, _ := strconv.ParseInt(whole+decimal, 10, 64)
 		return v
 	}
+	attempt.Stage = "budget"
 	if units(preview.EstimatedCredits) > units(body["maxCredits"].(string)) {
 		return create.CreationTask{}, core.Invalid("预计扣费超过 --max-credits 上限，已停止提交")
 	}
+	attempt.Stage = "balance"
 	if units(preview.AvailableCredits) < units(preview.EstimatedCredits) {
 		return create.CreationTask{}, core.Fail("insufficient_balance", "所选工作区可用算力不足，已停止提交")
 	}
+	attempt.Stage = "preview_output"
 	if a.JSON {
 		err = json.NewEncoder(a.Err).Encode(map[string]any{"event": "billing_preview", "data": preview})
 	} else {
@@ -172,6 +177,7 @@ func (a *App) submitIdeaCreation(ctx context.Context, c *create.Client, r *tasks
 	if err != nil {
 		return create.CreationTask{}, err
 	}
+	attempt.Stage = "local_index"
 	r.Organization = preview.OrganizationID
 	if err = tasks.Save(*r); err != nil {
 		return create.CreationTask{}, err
@@ -179,6 +185,7 @@ func (a *App) submitIdeaCreation(ctx context.Context, c *create.Client, r *tasks
 	if body["kind"] == "tiktok" {
 		body["maxCredits"] = preview.EstimatedCredits
 	}
+	attempt.Stage = "submit"
 	task, err := c.Creation(ctx, "POST", "tasks", r.ID, body)
 	task.BillingPreview = &preview
 	return task, err

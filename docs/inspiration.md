@@ -32,6 +32,18 @@ JSON 搜索响应的 `data.result` 保留列表、分页、searchId、understand
 
 首次使用无需预先手动安装 CLI。正式发布的 Skill 携带独立 `scripts/setup_cli.py`，Agent 先执行 `--check --capability inspiration --require-command inspiration search`，找到兼容版本后复用返回的绝对路径；缺少或不兼容时执行同参数的 `--ensure`。该工具仅在必要时安装一次签名发布包，不改 shell 配置，不查询业务或读取密钥。随后通过 `auth status --system create --json` 检查本地配置；`verified:false` 不代表密钥无效。下载源尚未发布或校验失败时停止，说明原因，不反复安装或跳过签名。
 
+## 按请求 ID 排查生图失败
+
+```sh
+lingtu inspiration images diagnose '<请求 UUID>' --json
+```
+
+在执行原命令的机器和环境中运行，传入原来的 `--request-id` 或错误中的 `operation_id`。此命令只读本地记录，不联网、不提交任务。批次使用批次 UUID，有 `failed_item_id` 时也可将该子任务 ID 提供给支持人员。
+
+`data.events` 按时间顺序列出准备、提交及后续查询失败等记录。先找 `operation=submit` 的 `stage`、`reason`、`message` 和 `http_status`。例如 `reference_download` 和 `IMAGE_DOWNLOAD_HTTP_403_REF_2` 表示读取第 2 张参考图时收到 HTTP 403。若 `stage=balance` 且原因为 `insufficient_balance`，请检查当时选中的工作区余额。
+
+`prepare` 成功只表示本地已准备。后续 404 或无诊断记录无法证明未受理或未扣费。遇到超时或结果未知时保留原 ID，核对原任务及账单，勿重复提交。早期版本不会补录历史错误。向支持人员提供 UUID、时间和脱敏诊断即可，不要附带请求文件、签名链接或密钥。
+
 ## 提取和图片复刻
 
 支持 TikTok、小红书（含 xhslink.com/xhslink.cn）、Instagram、抖音（含 v.douyin.com）及微信公众号的完整1～20张图集，沿用 create 用户 Key，不配置上游密钥。内部 `kind=tiktok` 是多平台提取兼容类型，由URL识别平台，不表示仅支持TikTok，也不要自行改成其他平台标识；不下载或理解完整视频。

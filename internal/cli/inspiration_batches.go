@@ -26,7 +26,7 @@ const maxImageBatchRequest = 1_000_000
 func (a *App) imageBatchCommands() *cobra.Command {
 	root := &cobra.Command{Use: "batches", Short: "服务端图片任务组，最多 20 项；保留原批次继续"}
 	var file, resolution string
-	prepare := &cobra.Command{Use: "prepare", Args: argsN(0), Short: "只在本机保存批次输入、工作区和引用", RunE: func(cmd *cobra.Command, _ []string) error {
+	prepare := &cobra.Command{Use: "prepare", Args: argsN(0), Short: "只在本机保存批次输入、工作区和引用", RunE: func(cmd *cobra.Command, _ []string) (runErr error) {
 		data, err := readFile(file, maxImageBatchRequest)
 		if err != nil {
 			return err
@@ -39,6 +39,8 @@ func (a *App) imageBatchCommands() *cobra.Command {
 			return core.Invalid("批次 JSON 须包括 requestId UUID 和 1–20 个 items")
 		}
 		request.RequestID = strings.ToLower(request.RequestID)
+		attempt := imageAttempt{Operation: "batch_prepare", Stage: "validation"}
+		defer func() { a.finishImage(request.RequestID, attempt, &runErr) }()
 		for _, item := range request.Items {
 			prompt, _ := item.Input["prompt"].(string)
 			if strings.TrimSpace(prompt) == "" || !create.ValidBudget(item.MaxCredits) {
@@ -48,6 +50,7 @@ func (a *App) imageBatchCommands() *cobra.Command {
 				return err
 			}
 		}
+		attempt.Stage = "workspace"
 		c, system, err := a.connection("create", false)
 		if err != nil {
 			return err
@@ -61,6 +64,7 @@ func (a *App) imageBatchCommands() *cobra.Command {
 		}
 		ref := tasks.Reference{Environment: a.Environment, System: "create", Capability: imageBatchCapability.Name,
 			Origin: c.Origin, Organization: org, ID: request.RequestID, Count: len(request.Items)}
+		attempt.Stage = "local_index"
 		dir, err := imageBatchDir(ref)
 		if err != nil {
 			return err
@@ -148,11 +152,18 @@ func originalImageBatch(dir string, ref tasks.Reference) (json.RawMessage, error
 	return request, nil
 }
 
-func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation string) error {
+func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation string) (runErr error) {
+	attempt := imageAttempt{Operation: "batch_" + operation, Stage: "workspace"}
+	defer func() {
+		if operation != "get" || runErr != nil {
+			a.finishImage(ref.ID, attempt, &runErr)
+		}
+	}()
 	c, err := a.ideaReferenceClient(ref)
 	if err != nil {
 		return a.creationError(err, ref)
 	}
+	attempt.Stage = "local_index"
 	var request json.RawMessage
 	var marker string
 	if operation != "get" {
@@ -196,8 +207,10 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 					return a.creationError(err, ref)
 				}
 			}
+			attempt.Stage = "query"
 			current, err := c.ImageBatch(ctx, "get", ref.ID, nil)
 			if operation == "recover" && err != nil && core.Classify(err).HTTPStatus == 404 {
+				attempt.Stage = "recover"
 				current, err = c.ImageBatch(ctx, "recover", ref.ID, request)
 			}
 			if err != nil {
@@ -215,6 +228,7 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 			}
 		}
 	}
+	attempt.Stage = operation
 	out, err := c.ImageBatch(ctx, operation, ref.ID, request)
 	if err != nil {
 		// Only the batch admission gate can certify no handler ran. Keep the
@@ -226,6 +240,10 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 			}
 		}
 		return a.creationError(err, ref)
+	}
+	attempt.State = out.State
+	if create.ValidCreationID(out.FailedItemID) {
+		attempt.FailedItemID = out.FailedItemID
 	}
 	return a.imageBatchResult(ref, out)
 }
