@@ -39,3 +39,25 @@ func TestHallJob(t *testing.T) {
 		}
 	}
 }
+
+func TestMerchantOnlyGeneration(t *testing.T) {
+	t.Setenv("LINGTU_CONFIG_DIR", t.TempDir())
+	t.Setenv("LINGTU_DEVELOPMENT_CREATE_API_KEY", "ltak_"+strings.Repeat("z", 43))
+	const id = "12345678-1234-4123-8123-123456789abc"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if r.URL.Path != "/api/agent/creator-hall/job" || r.Header.Get("X-Organization-Id") != "" || json.NewDecoder(r.Body).Decode(&body) != nil || body["op"] != "generate" || body["generation"].(map[string]any)["supplement"] != nil {
+			t.Error("unexpected generation route or payment")
+		}
+		json.NewEncoder(w).Encode(map[string]any{"id": id, "billing": map[string]any{"payer": "merchant", "remaining": 87.5}, "task": map[string]any{"requestId": id, "state": "processing"}})
+	}))
+	defer srv.Close()
+	if e := config.Save(config.Config{Schema: 1, Environments: map[string]map[string]config.System{"development": {"create": {Origin: srv.URL}}}}); e != nil {
+		t.Fatal(e)
+	}
+	var out, err bytes.Buffer
+	status := Run(context.Background(), []string{"inspiration", "hall", "job", "generate", "--env", "development", "--json"}, strings.NewReader(`{"id":"`+id+`","version":3,"accountId":2,"generation":{"requestId":"`+id+`","prompt":"test","maxCredits":"12.5","supplement":{"confirmed":true}}}`), &out, &err, "test")
+	if status != 0 || !strings.Contains(out.String(), "87.5") {
+		t.Fatal(status, err.String(), out.String())
+	}
+}

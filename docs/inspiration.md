@@ -140,3 +140,9 @@ lingtu inspiration tasks submit '<ref>' --kind image --request-file /absolute/im
 认证通过后，`data.deliveries` 中的 `offered`、`working` 和 `revision` 分别对应待接单、制作中和待修改。待修改任务可在 `feedback` 查看商家意见。空数组表示当前没有待处理任务。字段缺失或为 null 时，请核对 CLI 版本和站点，再刷新列表。
 
 工作台通过 `inspiration hall job` 处理单篇任务，使用任务返回的 `id`、`accountId` 和 `version` 核对身份和版本。任务状态变化时请刷新后再操作。接单、上传或提交后若响应中断，请先到网站「制作任务」核对结果。
+
+### 正式订单制作与改稿
+
+自由投稿使用创作人自己的算力。正式制作和改稿请从「待交付」复制指令。订单命令只使用该篇的商家生成预算。预算不足即暂停，可向商家申请追加。若愿意补差额，请在网页「制作任务」逐张核对扣款工作区和上限并确认，CLI 不会代为确认。
+
+调用 `lingtu inspiration hall job OP --json` 时，通过标准输入提供 JSON，包含 id、accountId、version。先用 models 查询剩余预算和 options。generate 的 generation 对象包含选项中的 model、quality、resolution、size、maxCredits，以及 prompt、references 素材编号数组和唯一的 UUID v4 requestId。每次提交一张。超时只用 status 加顶层 requestId 查询原任务，完成后读取 image。ask 用 credits 和 text 指定追加金额及原因，批准后刷新任务版本。
