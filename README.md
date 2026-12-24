@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.61](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.61)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.65](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.65)。命令名为 `lingtu`。
 
 ## 终端主菜单
 
@@ -52,6 +52,12 @@ lingtu content material download --url "$MEDIA_URL" --output "$PWD/work.mp4"
 支持 `tiktok`、`douyin`、`wechat_channels`、`instagram` 和 `xiaohongshu`，默认请求超时 120 秒。视频优先使用 `videoDownload`，其次使用 `video`。单图优先使用 `imageDownload`，多图按 `images` 顺序下载。解析待确认或请求中断时，使用输出的操作标识作为 `--request-id`，以相同平台和链接重试。下载只向媒体地址请求文件。
 
 只提取小红书图文时，直接运行 `lingtu content material fetch --url "$XHS_URL" --json`。此入口使用灵途 AI 导航凭证，接受完整笔记链接及 `xhslink.com`、`xhslink.cn` 分享短链，返回按展示顺序排列的 `data.images` 和包含作者、正文、请求标识等信息的 `data.metadata`。显式指定 `--platform xiaohongshu` 可使用通用提取入口，支持视频和分享文本。
+
+## 任务广场
+
+使用个人创作人身份运行 `lingtu inspiration hall --page 1 --json`，查看认证状态和可投稿商品。用列表中的商品编号替换 `ID`，运行 `lingtu inspiration hall product ID --json` 查看完整档案。添加 `--output-dir 新目录` 可保存仅供本次创作使用的参考图。
+
+确认成稿后才能使用 `lingtu inspiration hall submit ID --confirm`。标准输入为含 `binding`（来自商品详情）、`requestId`（小写 UUID v4）和 `images`（Base64 图片数组）的 JSON。提交结果未知时先用 `lingtu inspiration hall receipt REQUEST_ID --json` 核对回执，避免重复投稿。
 
 ## 安装
 
