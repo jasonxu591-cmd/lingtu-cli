@@ -132,3 +132,11 @@ lingtu inspiration tasks submit '<ref>' --kind image --request-file /absolute/im
 ```
 
 不读取其他业务来源的本地偏好，不对视频或提取任务应用图片默认值。preview.36/37 的 JSON 分辨率会覆盖默认值；preview.38 改为 JSON 不能选择其他分辨率，用户要求 2K 时须显式传 --resolution 2K。旧 CLI 应升级；兼容调用须显式传 --resolution 1K（不支持此选项时请求 JSON 写 1K），不支持 1K 就停止。
+
+## 任务广场与待交付
+
+以个人创作人身份登录灵途代做后，运行 `lingtu inspiration hall --env production --json`。该查询只读取任务，不会接单或提交作品。
+
+认证通过后，`data.deliveries` 中的 `offered`、`working` 和 `revision` 分别对应待接单、制作中和待修改。待修改任务可在 `feedback` 查看商家意见。空数组表示当前没有待处理任务。字段缺失或为 null 时，请核对 CLI 版本和站点，再刷新列表。
+
+工作台通过 `inspiration hall job` 处理单篇任务，使用任务返回的 `id`、`accountId` 和 `version` 核对身份和版本。任务状态变化时请刷新后再操作。接单、上传或提交后若响应中断，请先到网站「制作任务」核对结果。

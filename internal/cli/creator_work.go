@@ -21,22 +21,26 @@ var hallRequest = regexp.MustCompile(`^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89a
 const hallPath = "/api/agent/covers/hall"
 
 type hallInfo struct {
-	AccountID      int64    `json:"accountId"`
-	ID             string   `json:"id"`
-	Name           string   `json:"name"`
-	Description    string   `json:"description"`
-	SellingPoints  string   `json:"sellingPoints"`
-	Document       string   `json:"document,omitempty"`
-	SuggestedCount int      `json:"suggestedCount"`
-	Images         []string `json:"images"`
-	CreatorGrant   string   `json:"creatorGrant"`
-	ImageGrant     string   `json:"imageGrant"`
+	AccountID       int64    `json:"accountId"`
+	ID              string   `json:"id"`
+	Name            string   `json:"name"`
+	Description     string   `json:"description"`
+	CoverLanguage   string   `json:"coverLanguage,omitempty"`
+	CoverDirections []string `json:"coverDirections,omitempty"`
+	SellingPoints   string   `json:"sellingPoints"`
+	Document        string   `json:"document,omitempty"`
+	SuggestedCount  int      `json:"suggestedCount"`
+	Images          []string `json:"images"`
+	CreatorGrant    string   `json:"creatorGrant"`
+	ImageGrant      string   `json:"imageGrant"`
 }
 
 // Bind the local product to the current creator, origin, grant and reference set.
 // Only a fingerprint leaves the CLI. Never persist the service grants.
 func (p hallInfo) binding(origin string) string {
 	p.SuggestedCount = 0
+	p.CoverLanguage = ""
+	p.CoverDirections = nil // Temporary preferences do not change the product or reference set.
 	raw, _ := json.Marshal(p)
 	hash := sha256.Sum256(append(raw, origin...))
 	return hex.EncodeToString(hash[:])
@@ -121,7 +125,7 @@ func (a *App) hallProduct() *cobra.Command {
 				}
 			}
 		}
-		return a.result(map[string]any{"accountId": p.AccountID, "id": p.ID, "name": p.Name, "description": p.Description, "sellingPoints": p.SellingPoints, "document": p.Document, "suggestedCount": p.SuggestedCount, "imageCount": len(p.Images), "binding": p.binding(c.Origin)})
+		return a.result(map[string]any{"accountId": p.AccountID, "id": p.ID, "name": p.Name, "description": p.Description, "sellingPoints": p.SellingPoints, "document": p.Document, "coverLanguage": p.CoverLanguage, "coverDirections": p.CoverDirections, "suggestedCount": p.SuggestedCount, "imageCount": len(p.Images), "binding": p.binding(c.Origin)})
 	}}
 	cmd.Flags().IntVar(&imageNumber, "image", 0, "只预览第几张素材，从 1 开始，需指定 --account-id")
 	cmd.Flags().Int64Var(&accountID, "account-id", 0, "核对任务广场的创作人账号")

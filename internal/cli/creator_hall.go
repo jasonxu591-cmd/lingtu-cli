@@ -18,6 +18,30 @@ func (a *App) creatorHallCommand() *cobra.Command {
 			return err
 		}
 		var out struct {
+			AcceptedCount int  `json:"acceptedCount"`
+			ProductLimit  *int `json:"productLimit"`
+			ProductStats  map[string]struct {
+				Submitted int `json:"submitted"`
+				Selected  int `json:"selected"`
+			} `json:"productStats,omitempty"`
+			DirectionProducts []struct {
+				ID              string   `json:"id"`
+				Name            string   `json:"name"`
+				CoverLanguage   string   `json:"coverLanguage,omitempty"`
+				CoverDirections []string `json:"coverDirections"`
+			} `json:"directionProducts,omitempty"`
+			Deliveries []struct {
+				ID        string `json:"id"`
+				Version   int    `json:"version"`
+				AccountID int64  `json:"accountId"`
+				ProjectID string `json:"projectId"`
+				Position  int    `json:"position"`
+				Platform  bool   `json:"platform"`
+				Feedback  string `json:"feedback,omitempty"`
+				State     string `json:"state"`
+				Product   string `json:"product"`
+				Code      string `json:"code"`
+			} `json:"deliveries"`
 			Tier            int    `json:"tier"`
 			SubmittedCount  int    `json:"submittedCount"`
 			SubmissionLimit int    `json:"submissionLimit"`
@@ -25,13 +49,15 @@ func (a *App) creatorHallCommand() *cobra.Command {
 			State           string `json:"state"`
 			HasMore         bool   `json:"hasMore"`
 			Items           []struct {
-				ID             string `json:"id"`
-				Name           string `json:"name"`
-				Description    string `json:"description"`
-				SellingPoints  string `json:"sellingPoints"`
-				CoverCount     int    `json:"coverCount"`
-				ImageCount     int    `json:"imageCount"`
-				SuggestedCount int    `json:"suggestedCount"`
+				ID              string   `json:"id"`
+				Name            string   `json:"name"`
+				Description     string   `json:"description"`
+				CoverLanguage   string   `json:"coverLanguage,omitempty"`
+				CoverDirections []string `json:"coverDirections,omitempty"`
+				SellingPoints   string   `json:"sellingPoints"`
+				CoverCount      int      `json:"coverCount"`
+				ImageCount      int      `json:"imageCount"`
+				SuggestedCount  int      `json:"suggestedCount"`
 			} `json:"items"`
 		}
 		if err = client.JSON(cmd.Context(), "GET", "/api/agent/creator-hall?page="+strconv.Itoa(page-1), nil, &out); err != nil {
@@ -44,13 +70,16 @@ func (a *App) creatorHallCommand() *cobra.Command {
 			}
 		case "apply", "pending", "rejected":
 			out.Items = nil
+			out.DirectionProducts = nil
+			out.Deliveries = nil
+			out.ProductStats = nil
 			out.HasMore = false
 		default:
 			return core.Fail("invalid_response", "无法确认创作人状态")
 		}
 		return a.result(out)
 	}}
-	cmd.AddCommand(a.hallProduct(), a.hallSubmit(), a.hallReceipt())
+	cmd.AddCommand(a.hallProduct(), a.hallSubmit(), a.hallReceipt(), a.hallJob())
 	cmd.Flags().IntVar(&page, "page", 1, "任务广场页码，从 1 开始")
 	return cmd
 }

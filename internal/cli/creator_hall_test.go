@@ -24,9 +24,9 @@ func TestCreatorHall(t *testing.T) {
 		}
 		switch r.URL.Query().Get("page") {
 		case "0":
-			io.WriteString(w, `{"state":"pending","items":[{"name":"private"}]}`)
+			io.WriteString(w, `{"state":"pending","deliveries":[{"product":"private"}],"items":[{"name":"private"}]}`)
 		case "1":
-			io.WriteString(w, `{"state":"enabled","items":[{"id":"a","name":"cup","suggestedCount":2,"creatorGrant":"private"}]}`)
+			io.WriteString(w, `{"state":"enabled","deliveries":[{"product":"stand","state":"revision","feedback":"adjust angle","note":"private"}],"items":[{"id":"a","name":"cup","coverLanguage":"英文","coverDirections":["natural"],"suggestedCount":2,"creatorGrant":"private"}]}`)
 		case "2":
 			w.WriteHeader(401)
 		default:
@@ -40,7 +40,7 @@ func TestCreatorHall(t *testing.T) {
 	for _, tc := range []struct{ page, want string }{{"1", "pending"}, {"2", "cup"}, {"3", ""}, {"0", ""}} {
 		var out, err bytes.Buffer
 		code := Run(context.Background(), []string{"inspiration", "hall", "--page", tc.page, "--env", "development", "--json"}, strings.NewReader(""), &out, &err, "test")
-		if (code == 0) != (tc.want != "") || !strings.Contains(out.String(), tc.want) || strings.Contains(out.String()+err.String(), key) || strings.Contains(out.String(), "private") {
+		if (tc.page == "2" && (!strings.Contains(out.String(), "adjust angle") || !strings.Contains(out.String(), "natural") || !strings.Contains(out.String(), "英文"))) || (code == 0) != (tc.want != "") || !strings.Contains(out.String(), tc.want) || strings.Contains(out.String()+err.String(), key) || strings.Contains(out.String(), "private") {
 			t.Errorf("unexpected result on page %s", tc.page)
 		}
 	}
@@ -61,7 +61,7 @@ func TestCreatorWorkflow(t *testing.T) {
 		switch r.URL.RequestURI() {
 		case "/api/agent/creator-hall?productId=abc":
 			json.NewEncoder(w).Encode(map[string]any{
-				"accountId": 1, "id": "abc", "name": "cup", "creatorGrant": "private", "imageGrant": "secret", "images": []string{"photo"}, "suggestedCount": 1, "document": profile,
+				"accountId": 1, "id": "abc", "name": "cup", "creatorGrant": "private", "imageGrant": "secret", "images": []string{"photo"}, "suggestedCount": 1, "document": profile, "coverLanguage": "西班牙语", "coverDirections": []string{"natural"},
 			})
 		case "/api/agent/covers/hall/abc/photo?grant=secret":
 			w.Header().Set("Content-Type", "image/jpeg")
@@ -112,8 +112,14 @@ func TestCreatorWorkflow(t *testing.T) {
 	if reply.Data.Document != profile {
 		t.Fatal("incomplete product document with assets")
 	}
-	var detail struct{ Data struct{ Document string } }
-	if json.Unmarshal([]byte(run(true, "", "product", "abc")), &detail) != nil || detail.Data.Document != profile {
+	var detail struct {
+		Data struct {
+			Document        string
+			CoverLanguage   string
+			CoverDirections []string
+		}
+	}
+	if json.Unmarshal([]byte(run(true, "", "product", "abc")), &detail) != nil || detail.Data.Document != profile || detail.Data.CoverLanguage != "西班牙语" || strings.Join(detail.Data.CoverDirections, ",") != "natural" {
 		t.Fatal("incomplete product document")
 	}
 	if photo, err := os.ReadFile(dir + "/photos/0.img"); err != nil || string(photo) != "photo" {
