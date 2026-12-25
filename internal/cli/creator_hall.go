@@ -21,8 +21,10 @@ func (a *App) creatorHallCommand() *cobra.Command {
 			AcceptedCount int  `json:"acceptedCount"`
 			ProductLimit  *int `json:"productLimit"`
 			ProductStats  map[string]struct {
-				Submitted int `json:"submitted"`
-				Selected  int `json:"selected"`
+				Submitted int  `json:"submitted"`
+				Selected  int  `json:"selected"`
+				Delivered *int `json:"delivered,omitempty"`
+				Paid      *int `json:"paid,omitempty"`
 			} `json:"productStats,omitempty"`
 			DirectionProducts []struct {
 				ID              string   `json:"id"`

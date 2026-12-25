@@ -26,7 +26,7 @@ func TestCreatorHall(t *testing.T) {
 		case "0":
 			io.WriteString(w, `{"state":"pending","deliveries":[{"product":"private"}],"items":[{"name":"private"}]}`)
 		case "1":
-			io.WriteString(w, `{"state":"enabled","deliveries":[{"product":"stand","state":"revision","feedback":"adjust angle","note":"private"}],"items":[{"id":"a","name":"cup","coverLanguage":"英文","coverDirections":["natural"],"suggestedCount":2,"creatorGrant":"private"}]}`)
+			io.WriteString(w, `{"state":"enabled","productStats":{"a":{"submitted":4,"selected":2,"delivered":1,"paid":0}},"deliveries":[{"product":"stand","state":"revision","feedback":"adjust angle","note":"private"}],"items":[{"id":"a","name":"cup","coverLanguage":"英文","coverDirections":["natural"],"suggestedCount":2,"creatorGrant":"private"}]}`)
 		case "2":
 			w.WriteHeader(401)
 		default:
@@ -40,7 +40,7 @@ func TestCreatorHall(t *testing.T) {
 	for _, tc := range []struct{ page, want string }{{"1", "pending"}, {"2", "cup"}, {"3", ""}, {"0", ""}} {
 		var out, err bytes.Buffer
 		code := Run(context.Background(), []string{"inspiration", "hall", "--page", tc.page, "--env", "development", "--json"}, strings.NewReader(""), &out, &err, "test")
-		if (tc.page == "2" && (!strings.Contains(out.String(), "adjust angle") || !strings.Contains(out.String(), "natural") || !strings.Contains(out.String(), "英文"))) || (code == 0) != (tc.want != "") || !strings.Contains(out.String(), tc.want) || strings.Contains(out.String()+err.String(), key) || strings.Contains(out.String(), "private") {
+		if (tc.page == "2" && (!strings.Contains(out.String(), `"delivered":1`) || !strings.Contains(out.String(), `"paid":0`) || !strings.Contains(out.String(), "adjust angle") || !strings.Contains(out.String(), "natural") || !strings.Contains(out.String(), "英文"))) || (code == 0) != (tc.want != "") || !strings.Contains(out.String(), tc.want) || strings.Contains(out.String()+err.String(), key) || strings.Contains(out.String(), "private") {
 			t.Errorf("unexpected result on page %s", tc.page)
 		}
 	}

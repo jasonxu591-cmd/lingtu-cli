@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.68](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.68)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.69](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.69)。命令名为 `lingtu`。
 
 运行 `lingtu update` 升级后，在工作台「待交付」复制制作或改稿指令，使用商家冻结的本篇预算。也可直接[查看任务广场交付列表](docs/inspiration.md#任务广场与待交付)。
 
