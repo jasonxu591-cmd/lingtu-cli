@@ -178,3 +178,30 @@ func TestProductReferenceURLInvalidResponse(t *testing.T) {
 		})
 	}
 }
+
+func TestScopedProductUpload(t *testing.T) {
+	for _, tc := range []struct {
+		suffix string
+		ok     bool
+	}{
+		{"?organizationId=org_demo", true}, {"?organizationId=other", false}, {"?organizationId=", false},
+		{"?organizationId=org_demo&next=x", false}, {"?organizationId=org_demo#wrong", false}, {"?", false},
+	} {
+		t.Run(tc.suffix, func(t *testing.T) {
+			ideaSetup(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("X-Organization-Id") != "org_demo" {
+					t.Error("wrong workspace")
+				}
+				fmt.Fprintf(w, `{"id":"m-1","imageUrl":"/api/products/p-1/images/m-1%s"}`, tc.suffix)
+			})
+			file := filepath.Join(t.TempDir(), "cup.jpg")
+			if err := os.WriteFile(file, []byte("fixture"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			code, _, _, _ := createInvoke(t, "inspiration", "products", "images", "upload", "p-1", file, "--organization", "org_demo", "--json")
+			if (code == 0) != tc.ok {
+				t.Fatalf("unexpected exit %d", code)
+			}
+		})
+	}
+}

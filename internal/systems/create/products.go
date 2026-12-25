@@ -76,7 +76,10 @@ func (c *Client) UploadProductImage(ctx context.Context, id, name string, data [
 	if err := c.HTTP.MultipartFile(ctx, "/api/products/"+id+"/images", name, data, &out); err != nil {
 		return nil, err
 	}
-	if !safeID.MatchString(out.ID) || out.ImageURL != "/api/products/"+id+"/images/"+out.ID {
+	path, query, scoped := strings.Cut(out.ImageURL, "?")
+	org, hasOrg := strings.CutPrefix(query, "organizationId=")
+	validScope := !scoped || (hasOrg && ValidOrganization(org) && (c.HTTP.Organization == "" || org == c.HTTP.Organization))
+	if !safeID.MatchString(out.ID) || path != "/api/products/"+id+"/images/"+out.ID || !validScope {
 		return nil, core.Fail("outcome_unknown", "上传产品图片响应无效；先查询产品详情，不自动重传")
 	}
 	result, _ := json.Marshal(out)
