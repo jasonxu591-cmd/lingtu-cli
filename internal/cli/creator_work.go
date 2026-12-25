@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
+	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/create"
 	"github.com/spf13/cobra"
 )
 
@@ -79,13 +80,27 @@ func hallMedia(cmd *cobra.Command, c *core.Client, p hallInfo, image string) ([]
 }
 
 func (a *App) hallProduct() *cobra.Command {
-	var dir string
+	var dir, reference, binding string
 	var imageNumber int
 	var accountID int64
 	cmd := &cobra.Command{Use: "product ID", Short: "读取完整商品档案（document），可下载参考图到新的专用目录", Args: argsN(1), RunE: func(cmd *cobra.Command, args []string) error {
 		c, p, err := a.hallDetail(cmd, args[0])
 		if err != nil {
 			return err
+		}
+		if cmd.Flags().Changed("reference-sha256") || cmd.Flags().Changed("binding") {
+			if cmd.Flags().Changed("image") || cmd.Flags().Changed("output-dir") || accountID != p.AccountID || binding != p.binding(c.Origin) || p.SuggestedCount < 1 || !regexp.MustCompile("^[a-f0-9]{64}$").MatchString(reference) {
+				return core.Invalid("请核对创作人、商品版本、可投数量和参考图指纹")
+			}
+			var out create.ProductReferenceURL
+			if err := c.JSON(cmd.Context(), "POST", hallPath+"/"+p.ID+"/reference-url", map[string]string{"grant": p.ImageGrant, "sha256": reference}, &out); err != nil {
+				return err
+			}
+			ref, err := create.ValidateProductReference(out)
+			if err != nil {
+				return err
+			}
+			return a.result(ref)
 		}
 		if cmd.Flags().Changed("image") {
 			if dir != "" || imageNumber < 1 || imageNumber > len(p.Images) || accountID != p.AccountID {
@@ -127,6 +142,8 @@ func (a *App) hallProduct() *cobra.Command {
 		}
 		return a.result(map[string]any{"accountId": p.AccountID, "id": p.ID, "name": p.Name, "description": p.Description, "sellingPoints": p.SellingPoints, "document": p.Document, "coverLanguage": p.CoverLanguage, "coverDirections": p.CoverDirections, "suggestedCount": p.SuggestedCount, "imageCount": len(p.Images), "binding": p.binding(c.Origin)})
 	}}
+	cmd.Flags().StringVar(&reference, "reference-sha256", "", "按商家原图 SHA-256 获取本商品封面用的限时链接，需指定 --account-id 和 --binding")
+	cmd.Flags().StringVar(&binding, "binding", "", "本地导入时的商品绑定指纹")
 	cmd.Flags().IntVar(&imageNumber, "image", 0, "只预览第几张素材，从 1 开始，需指定 --account-id")
 	cmd.Flags().Int64Var(&accountID, "account-id", 0, "核对任务广场的创作人账号")
 	cmd.Flags().StringVar(&dir, "output-dir", "", "仅用于该商品创作，请勿外传")

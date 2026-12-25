@@ -63,6 +63,12 @@ func TestCreatorWorkflow(t *testing.T) {
 			json.NewEncoder(w).Encode(map[string]any{
 				"accountId": 1, "id": "abc", "name": "cup", "creatorGrant": "private", "imageGrant": "secret", "images": []string{"photo"}, "suggestedCount": 1, "document": profile, "coverLanguage": "西班牙语", "coverDirections": []string{"natural"},
 			})
+		case "/api/agent/covers/hall/abc/reference-url":
+			var in map[string]string
+			if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&in) != nil || in["grant"] != "secret" || in["sha256"] != strings.Repeat("a", 64) {
+				t.Error("unexpected reference")
+			}
+			io.WriteString(w, `{"url":"https://example.org/photo","expiresIn":3600,"expiresAt":"2099-01-01T00:00:00Z"}`)
 		case "/api/agent/covers/hall/abc/photo?grant=secret":
 			w.Header().Set("Content-Type", "image/jpeg")
 			io.WriteString(w, "photo")
@@ -108,6 +114,11 @@ func TestCreatorWorkflow(t *testing.T) {
 	}
 	if json.Unmarshal([]byte(out), &reply) != nil || len(reply.Data.Binding) != 64 {
 		t.Fatal("missing binding")
+	}
+	refArgs := []string{"product", "abc", "--account-id", "1", "--reference-sha256", strings.Repeat("a", 64), "--binding"}
+	run(false, "", append(refArgs, "stale")...)
+	if !strings.Contains(run(true, "", append(refArgs, reply.Data.Binding)...), "https://example.org/photo") {
+		t.Fatal("missing signed reference")
 	}
 	if reply.Data.Document != profile {
 		t.Fatal("incomplete product document with assets")

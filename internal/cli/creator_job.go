@@ -61,7 +61,8 @@ func (a *App) hallJob() *cobra.Command {
 			return err
 		}
 		var out struct {
-			Billing *struct {
+			SupportsProductReferences bool `json:"supportsProductReferences,omitempty"`
+			Billing                   *struct {
 				Payer            string  `json:"payer"`
 				Remaining        float64 `json:"remaining"`
 				AwaitingApproval bool    `json:"awaitingApproval"`

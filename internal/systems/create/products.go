@@ -100,6 +100,10 @@ func (c *Client) ProductImageReferenceURL(ctx context.Context, productID, materi
 	if err := c.HTTP.JSON(ctx, "POST", "/api/products/"+productID+"/images/"+materialID+"/reference-url", nil, &out); err != nil {
 		return out, err
 	}
+	return ValidateProductReference(out)
+}
+
+func ValidateProductReference(out ProductReferenceURL) (ProductReferenceURL, error) {
 	u, err := url.Parse(out.URL)
 	expires, expiryErr := time.Parse(time.RFC3339, out.ExpiresAt)
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Fragment != "" || out.ExpiresIn != 3600 || expiryErr != nil || !expires.After(time.Now()) {
