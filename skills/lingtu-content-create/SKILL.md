@@ -1,8 +1,8 @@
 ---
 name: lingtu-content-create
 metadata:
-  version: "0.4.19"
-description: AI商品图和视频生成 by 灵途代做。使用灵途代做生成商品图片、带货及 UGC 视频。图片和视频生成走 create，通过统一 Go CLI 调用，不自动发布。
+  version: "0.4.20"
+description: AI商品图和视频生成 by 灵途代做。使用灵途代做生成商品图片、带货及 UGC 视频。图片和视频生成走 create，通过统一 Go CLI 调用，支持生图报错诊断和请求 ID 排查，不自动发布。
 ---
 
 # AI商品图和视频生成 by 灵途代做
@@ -35,6 +35,21 @@ description: AI商品图和视频生成 by 灵途代做。使用灵途代做生�
 读取 [图片流程与 CLI](references/images.md)。按用户商品、用途、市场与文案策划；只策划不生成。图片模型和规格取灵途代做实时模型目录，不能套用灵途 AI 的模型名、默认清晰度或本地模型偏好。用户未明确指定分辨率时固定使用 `1K`，图片 prepare/submit 命令必须显式传 `--resolution 1K`，请求 JSON 也写 1K。模型或所选比例/质量组合不支持 1K 时立即停止并说明原因，不自动切到 2K/4K、其他模型或最低可用分辨率。只有用户明确指定其他分辨率时，才在本次命令显式传对应 `--resolution`；旧请求 JSON、模型目录排序及画质修饰词都不视为用户选择。默认一个结果，比例优先用户要求，未指定可选目录支持的 9:16；参考图顺序保持用户意图。
 
 通过 inspiration images 上传素材并生成请求，再提交、查询和下载原 ref。只有 completed/captured 才交付。不得调用 content image generate 作为本 Skill 图片任务的回退，不把 create 凭据发送到 lingtuai，也不跨来源重建失败或未知的任务。
+
+## 生图报错时自动诊断
+
+提交前为每次生图保存请求 UUID，逐页记录页码与 UUID 的对应关系。分别读取 stdout 和 stderr，逐行解析 JSON，保留退出码和脱敏后的错误字段。`billing_preview` 是预览事件。
+
+生图准备、提交、查询、等待或下载报错，或返回 `ok=false`、任务失败、结果未知、批次暂停时，Agent 在原机器用原 CLI、环境和配置目录立即执行以下只读命令。即使退出码为 0 也要检查任务状态。无需用户手动排查。
+
+```sh
+lingtu inspiration images diagnose '<原请求UUID>' --json
+```
+
+- 使用原 `--request-id`、`data.requestId` 或对应错误的 `error.operation_id`。不要用 HTTP 跟踪号、工作台编号或 ref 代替。批次先查生图批次 UUID，再按 `failed_item_id` 或已确认的失败子任务 UUID 分别诊断，标明对应页码。
+- 按时间和操作匹配 `data.events` 中本次最早的相关错误，结合原错误的 `stage`、`code`、`reason`、`message` 和 HTTP 状态解释。保留首次错误，后续查询 404 单独说明。不要把本地准备成功当作已受理。
+- 在同一轮直接告诉用户**完整请求 ID、失败环节、具体原因、错误码和下一步**，有批次和子任务 ID 时分别列出。只说证据能确认的状态。例：“请求 ID `<原请求UUID>`。读取第 2 张参考图时被拒绝（HTTP 403，`IMAGE_DOWNLOAD_HTTP_403_REF_2`）。请检查该图的访问权限。”
+- 无 UUID、旧版无诊断命令、无记录或诊断自身失败时，直接反馈已有 ID 和原始报错的脱敏摘要，明确缺失的信息和未确定的原因。不要编造 ID、反复诊断或让用户重提来收集日志。超时、404 或缺少记录均不能证明未扣费。结果未知只查询原任务，不自动重提。不要展示密钥、签名链接、请求正文或原始日志。
 
 ## 视频生成
 

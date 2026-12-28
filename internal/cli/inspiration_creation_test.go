@@ -61,6 +61,10 @@ func TestCreationTimeoutPreservesRefWithoutReplay(t *testing.T) {
 func TestCreationImageSubmitUsesRequestFileAndStandaloneReferenceExport(t *testing.T) {
 	id := "11111111-1111-4111-8111-111111111111"
 	_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/agent/creation/models" {
+			fmt.Fprint(w, `{"items":[{"model":"fixture","priced_combinations":[{"size":"1:1","quality":"flare","resolution":"1k"}]}]}`)
+			return
+		}
 		fmt.Fprintf(w, `{"id":%q,"kind":"image","state":"processing","priceCredits":"30.0","billingState":"held"}`, id)
 	})
 	file := filepath.Join(t.TempDir(), "input.json")
@@ -73,7 +77,7 @@ func TestCreationImageSubmitUsesRequestFileAndStandaloneReferenceExport(t *testi
 		t.Fatal(code, err)
 	}
 	got := calls()
-	if len(got) != 2 || got[1].Body["maxCredits"] != "30" || got[1].Path != "/api/agent/creation/tasks" || got[1].Body["kind"] != "image" || got[1].Body["input"].(map[string]any)["prompt"] != "original product" {
+	if len(got) != 3 || got[1].Body["input"].(map[string]any)["resolution"] != "1k" || got[2].Body["input"].(map[string]any)["resolution"] != "1k" || got[2].Body["maxCredits"] != "30" || got[2].Path != "/api/agent/creation/tasks" || got[2].Body["kind"] != "image" || got[2].Body["input"].(map[string]any)["prompt"] != "original product" {
 		t.Fatal(got)
 	}
 	target := filepath.Join(t.TempDir(), "skills")
@@ -118,6 +122,8 @@ func TestImageSubmitPreservesCapAboveCatalogEstimate(t *testing.T) {
 	const quote = "32.8"
 	_, calls := ideaSetup(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case "/api/agent/creation/models":
+			fmt.Fprint(w, `{"items":[{"model":"gpt-image-2.6-flare","priced_combinations":[{"size":"9:16","quality":"medium","resolution":"1K"}]}]}`)
 		case "/api/agent/creation/preview":
 			fmt.Fprintf(w, `{"organizationId":"org-a","organizationName":"公司团队","availableCredits":"900.0","estimatedCredits":%q}`, catalogEstimate)
 		case "/api/agent/creation/tasks":
@@ -144,7 +150,7 @@ func TestImageSubmitPreservesCapAboveCatalogEstimate(t *testing.T) {
 		t.Fatal(err)
 	}
 	args := []string{"inspiration", "images", "submit", "--request-file", file, "--resolution", "1k", "--request-id", id, "--json"}
-	if code, _, _, err := createInvoke(t, append(args, "--max-credits", "31.4")...); code == 0 || len(calls()) != 1 {
+	if code, _, _, err := createInvoke(t, append(args, "--max-credits", "31.4")...); code == 0 || len(calls()) != 2 {
 		t.Fatal("should stop before submission when the explicit cap is too low", code, err, calls())
 	}
 	code, result, _, stderr := createInvoke(t, append(args, "--max-credits", quote)...)
@@ -152,7 +158,7 @@ func TestImageSubmitPreservesCapAboveCatalogEstimate(t *testing.T) {
 		t.Fatal(code, stderr)
 	}
 	task := result["data"].(map[string]any)["task"].(map[string]any)
-	if len(calls()) != 3 || calls()[2].Body["maxCredits"] != quote || task["priceCredits"] != quote || task["billingState"] != "held" {
+	if len(calls()) != 5 || calls()[4].Body["input"].(map[string]any)["resolution"] != "1K" || calls()[4].Body["maxCredits"] != quote || task["priceCredits"] != quote || task["billingState"] != "held" {
 		t.Fatal(calls(), task)
 	}
 }

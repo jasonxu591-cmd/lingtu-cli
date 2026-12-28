@@ -179,7 +179,7 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 		if operation == "submit" {
 			marker = filepath.Join(dir, "started")
 			if previous, err := os.ReadFile(marker); err == nil {
-				if string(previous) != ref.Encode() {
+				if binding, _, _ := strings.Cut(string(previous), "\n"); binding != ref.Encode() {
 					return a.creationError(core.Fail("conflict", "批次已绑定另一工作区或参数"), ref)
 				}
 				operation = "get"
@@ -190,7 +190,31 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 				if err != nil {
 					return a.creationError(err, ref)
 				}
-				if err := config.Atomic(marker, []byte(ref.Encode()), 0600); err != nil {
+				attempt.Stage = "catalog"
+				var batch create.ImageBatchRequest
+				if err := json.Unmarshal(request, &batch); err != nil {
+					return a.creationError(err, ref)
+				}
+				inputs := make([]map[string]any, len(batch.Items))
+				for i, item := range batch.Items {
+					inputs[i] = item.Input
+				}
+				if err := resolveImageResolutions(ctx, c, inputs...); err != nil {
+					return a.creationError(err, ref)
+				}
+				request, err = json.Marshal(batch)
+				if err != nil {
+					return a.creationError(err, ref)
+				}
+				attempt.Stage = "local_index"
+				// Single-page recovery must reproduce the wire spelling even if the catalogue changes.
+				started := ref.Encode()
+				if len(inputs) == 1 {
+					if res, _ := inputs[0]["resolution"].(string); imageKResolution.MatchString(res) {
+						started += "\n" + res
+					}
+				}
+				if err := config.Atomic(marker, []byte(started), 0600); err != nil {
 					return a.creationError(err, ref)
 				}
 			}
@@ -199,12 +223,28 @@ func (a *App) runImageBatch(ctx context.Context, ref tasks.Reference, operation 
 			// prompts and budgets before a separate, explicit continuation.
 			if operation == "recover" {
 				marker, markerErr := os.ReadFile(filepath.Join(dir, "started"))
-				if markerErr != nil || string(marker) != ref.Encode() || ref.Count != 1 {
+				binding, spelling, recorded := strings.Cut(string(marker), "\n")
+				if markerErr != nil || binding != ref.Encode() || ref.Count != 1 {
 					return a.creationError(core.Fail("conflict", "原单页提交记录不匹配，已停止恢复"), ref)
 				}
 				request, err = originalImageBatch(dir, ref)
 				if err != nil {
 					return a.creationError(err, ref)
+				}
+				if recorded {
+					var batch create.ImageBatchRequest
+					if err := json.Unmarshal(request, &batch); err != nil {
+						return a.creationError(err, ref)
+					}
+					original, _ := batch.Items[0].Input["resolution"].(string)
+					if !imageKResolution.MatchString(spelling) || !strings.EqualFold(spelling, original) {
+						return a.creationError(core.Fail("conflict", "批次分辨率与原请求不匹配"), ref)
+					}
+					batch.Items[0].Input["resolution"] = spelling
+					request, err = json.Marshal(batch)
+					if err != nil {
+						return a.creationError(err, ref)
+					}
 				}
 			}
 			attempt.Stage = "query"

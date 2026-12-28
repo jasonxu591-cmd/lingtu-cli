@@ -147,6 +147,13 @@ func (a *App) submitIdeaCreation(ctx context.Context, c *create.Client, r *tasks
 	if body["kind"] == "video" {
 		return c.Creation(ctx, "POST", "tasks", r.ID, body)
 	}
+	if body["kind"] == "image" {
+		attempt.Stage = "catalog"
+		input, _ := body["input"].(map[string]any)
+		if err := resolveImageResolutions(ctx, c, input); err != nil {
+			return create.CreationTask{}, err
+		}
+	}
 	attempt.Stage = "preview"
 	preview, err := c.PreviewCreation(ctx, body)
 	if err != nil {

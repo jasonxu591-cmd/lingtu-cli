@@ -174,3 +174,33 @@ func TestImageModelCatalogFailureReturnsPublicDiagnostic(t *testing.T) {
 		t.Fatal(code, stdout, stderr, calls())
 	}
 }
+
+func TestImageResolutionCatalogExactMatchAndIsolation(t *testing.T) {
+	const id = "11111111-1111-4111-8111-111111111111"
+	_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/agent/creation/models" {
+			fmt.Fprint(w, `{"items":[{"model":"other","priced_combinations":[{"size":"9:16","resolution":"1k"}]},{"model":"fixture","priced_combinations":[{"size":"1:1","resolution":"1k"},{"size":"9:16","quality":"high","resolution":"1k"},{"size":"9:16","resolution":"2k"},{"size":"9:16","resolution":"2K"}]}]}`)
+			return
+		}
+		fmt.Fprintf(w, `{"id":%q,"kind":"image","state":"processing","billingState":"held","priceCredits":"30.0"}`, id)
+	})
+	file := filepath.Join(t.TempDir(), "input.json")
+	if err := os.WriteFile(file, []byte(`{"model":"fixture","size":"9:16","prompt":"demo","n":1}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for i, res := range []string{"1K", "2K"} {
+		code, _, _, stderr := createInvoke(t, "inspiration", "images", "submit", "--resolution", res, "--request-file", file, "--request-id", id, "--json")
+		if code != 0 {
+			t.Fatal(stderr)
+		}
+		history := calls()
+		if len(history) != 3*(i+1) {
+			t.Fatal(history)
+		}
+		for _, call := range history[i*3+1:] {
+			if call.Body["input"].(map[string]any)["resolution"] != res {
+				t.Fatal(history)
+			}
+		}
+	}
+}

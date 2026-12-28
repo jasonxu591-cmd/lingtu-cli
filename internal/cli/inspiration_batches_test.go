@@ -114,6 +114,8 @@ func TestRecoverMissingBatchOnlyRegistersOriginal(t *testing.T) {
 	const base = "/api/agent/creation/batches"
 	_, calls := ideaSetup(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case "/api/agent/creation/models":
+			fmt.Fprint(w, `{"items":[{"model":"fixture","priced_combinations":[{"size":"9:16","quality":"auto","resolution":"2K"},{"size":"9:16","quality":"auto","resolution":"1k"}]}]}`)
 		case base:
 			w.WriteHeader(429)
 		case base + "/" + id:
@@ -125,7 +127,7 @@ func TestRecoverMissingBatchOnlyRegistersOriginal(t *testing.T) {
 		}
 	})
 	file := filepath.Join(t.TempDir(), "batch.json")
-	request := fmt.Sprintf(`{"requestId":%q,"items":[{"input":{"prompt":"主图","resolution":"4K"},"maxCredits":"18.5"}]}`, id)
+	request := fmt.Sprintf(`{"requestId":%q,"items":[{"input":{"model":"fixture","size":"9:16","quality":"auto","prompt":"主图","resolution":"4K"},"maxCredits":"18.5"}]}`, id)
 	if err := os.WriteFile(file, []byte(request), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -142,14 +144,14 @@ func TestRecoverMissingBatchOnlyRegistersOriginal(t *testing.T) {
 	if code, _, _, _ = createInvoke(t, append(command, "submit", ref, "--json")...); code == 0 {
 		t.Fatal("expected 429")
 	}
-	if code, _, _, _ = createInvoke(t, append(command, "continue", ref, "--json")...); code == 0 || len(calls()) != 2 {
+	if code, _, _, _ = createInvoke(t, append(command, "continue", ref, "--json")...); code == 0 || len(calls()) != 3 {
 		t.Fatal("continue replayed missing group")
 	}
 	if code, _, _, errText = createInvoke(t, append(command, "recover", ref, "--json")...); code != 0 {
 		t.Fatal(errText)
 	}
 	history := calls()
-	if len(history) != 4 || history[2].Method != "GET" || history[3].Method != "POST" || !reflect.DeepEqual(history[0].Body, history[3].Body) {
+	if len(history) != 5 || history[3].Method != "GET" || history[4].Method != "POST" || !reflect.DeepEqual(history[1].Body, history[4].Body) || history[1].Body["items"].([]any)[0].(map[string]any)["input"].(map[string]any)["resolution"] != "1k" {
 		t.Fatal(history)
 	}
 }
