@@ -11,13 +11,12 @@ import (
 )
 
 var skillAliases = map[string]string{
-	"inspiration":        "lingtu-content-inspiration",
-	"create":             "lingtu-content-create",
-	"publish":            "lingtu-video-publish",
-	"audio":              "lingtu-audio",
-	"xhs-remake":         "lingtu-xhs-remake",
-	"link2-download":     "lingtu-link2-media-download",
-	"product-references": "lingtu-product-references",
+	"inspiration":    "lingtu-content-inspiration",
+	"create":         "lingtu-content-create",
+	"publish":        "lingtu-video-publish",
+	"audio":          "lingtu-audio",
+	"xhs-remake":     "lingtu-xhs-remake",
+	"link2-download": "lingtu-link2-media-download",
 }
 
 func (a *App) manageSkillsCommand(remove bool) *cobra.Command {
@@ -37,9 +36,18 @@ func (a *App) manageSkillsCommand(remove bool) *cobra.Command {
 		names := []string{}
 		if all {
 			names = maintenance.SkillNames()
+			if remove {
+				names = append(names, maintenance.LegacyReferences)
+			}
 		} else {
 			for _, arg := range args {
 				name := skillAliases[arg]
+				if arg == "product-references" || arg == maintenance.LegacyReferences {
+					name = skillAliases["create"]
+					if remove {
+						name = maintenance.LegacyReferences
+					}
+				}
 				if name == "" {
 					for _, known := range maintenance.SkillNames() {
 						if arg == known {

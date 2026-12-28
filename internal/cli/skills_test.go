@@ -22,7 +22,7 @@ func TestExportSkillsAreStandaloneAndNeverOverwrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	names := []string{"lingtu-shared", "lingtu-content-inspiration", "lingtu-content-create", "lingtu-video-publish", "lingtu-audio", "lingtu-xhs-remake", "lingtu-link2-media-download", "lingtu-product-references"}
+	names := []string{"lingtu-shared", "lingtu-content-inspiration", "lingtu-content-create", "lingtu-video-publish", "lingtu-audio", "lingtu-xhs-remake", "lingtu-link2-media-download"}
 	entries, err := os.ReadDir(target)
 	if err != nil || len(entries) != len(names) {
 		t.Fatalf("unexpected export: %v (%v)", entries, err)

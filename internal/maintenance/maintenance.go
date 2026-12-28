@@ -320,7 +320,7 @@ func Uninstall(ctx context.Context, o Options) (map[string]any, error) {
 		if err = checkDirectory(o.SkillDirectory); err != nil {
 			return nil, err
 		}
-		for _, name := range skillNames {
+		for _, name := range append(SkillNames(), LegacyReferences) {
 			path := filepath.Join(o.SkillDirectory, name)
 			if _, err = os.Lstat(path); os.IsNotExist(err) {
 				continue

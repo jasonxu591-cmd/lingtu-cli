@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.69](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.69)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.74](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.74)。命令名为 `lingtu`。
 
 运行 `lingtu update` 升级后，在工作台「待交付」复制制作或改稿指令，使用商家冻结的本篇预算。也可直接[查看任务广场交付列表](docs/inspiration.md#任务广场与待交付)。
 
@@ -160,7 +160,7 @@ lingtu workspace current
 
 ### 灵途 AI 创作
 
-`lingtu-content-create` Skill 默认商品图片流程已改走灵途创作 `create` 的 `inspiration images`，见[图片创作流程](skills/lingtu-content-create/references/images.md)。新视频生成也改走 `create` 的 `inspiration videos`，见[视频创作流程](skills/lingtu-content-create/references/videos.md)。该 Skill 只负责图片和视频生成，使用 create 登录。底层 `content image/video` 命令保留独立来源能力与旧任务恢复用途，Skill 不以它们作为生成失败回退。
+`lingtu-content-create` Skill 默认商品图片流程已改走灵途创作 `create` 的 `inspiration images`，见[图片创作流程](skills/lingtu-content-create/references/images.md)。新视频生成也改走 `create` 的 `inspiration videos`，见[视频创作流程](skills/lingtu-content-create/references/videos.md)。本地整理商品素材无需登录，生成时使用 create 登录。底层 `content image/video` 命令保留独立来源能力与旧任务恢复用途，Skill 不以它们作为生成失败回退。
 
 来源标识 `lingtuai`，生产默认 `https://api.ailingtu.com`，独立 Key 在 https://ailingtu.com/api-keys 管理，通过 `x-api-key` 发送；不使用账号中心设备授权，不套用共享算力充值流程。环境变量优先于按环境、系统和 origin 绑定的系统凭证库。`auth status` 默认仅本地检查；追加 `--verify` 通过 GET /v1/user/info 验证 Key，不提交生成。`lingtu login --system lingtuai` 和 `auth login --system lingtuai` 默认打开灵途 AI 的 `/binduser` 页面，用户确认后匿名查询 `/v1/apiKeyBind/check`，自动保存独立 Key 并验证；低层 `auth import` 仍仅保存。手动隐藏导入用 `login --system lingtuai --manual`，`--stdin` 保持兼容。该绑定不使用账号中心设备协议。
 
@@ -243,7 +243,7 @@ lingtu auth status --env development --system create --json
 
 ## Agent 与 Skills
 
-CLI 内嵌七个业务 Skill 和可选的 `lingtu-shared` 公共诊断 Skill：
+CLI 内嵌六个业务 Skill 和可选的 `lingtu-shared` 公共诊断 Skill：
 
 ```sh
 lingtu capabilities --json
@@ -255,11 +255,12 @@ lingtu skills export --directory ./lingtu-skills
 lingtu schema audio speak --json
 ```
 
-技能支持简称 `inspiration/create/publish/audio/xhs-remake/link2-download/product-references` 或完整名称；未指定技能时不会默认全装，新增能力需要再次明确选择。旧 Python 引导器默认仅安装 CLI，按需安装可用 `--agent codex --skill audio`（可重复指定），全部安装用 `--all-skills`。
+技能支持简称 `inspiration/create/publish/audio/xhs-remake/link2-download` 或完整名称；未指定技能时不会默认全装，新增能力需要再次明确选择。旧 Python 引导器默认仅安装 CLI，按需安装可用 `--agent codex --skill audio`（可重复指定），全部安装用 `--all-skills`。
 
-图文灵感技能 `0.2.1` 支持批量试做首图、按用户选图续写、逐页与整套验收。普通复刻仍可直接完成整套。商品图默认仅用于本次任务，按用户要求保存到本人产品档案。详见[首图优先的批量复刻](skills/lingtu-content-inspiration/references/remake-v2.md)。
+图文灵感技能 `0.2.7` 支持批量试做首图、按用户选图续写、逐页与整套验收。普通复刻仍可直接完成整套。商品图默认仅用于本次任务，按用户要求保存到本人产品档案。详见[首图优先的批量复刻](skills/lingtu-content-inspiration/references/remake-v2.md)。
 
-商品参考图整理使用本地 Python 工具，按需安装用 `lingtu skills install product-references --agent codex`。源码统一在 [skills/lingtu-product-references](skills/lingtu-product-references/SKILL.md) 维护。本地修改后运行 `make build`，再用 `./bin/lingtu skills install product-references --agent codex` 同步到本机。
+商品素材整理已并入 [AI商品图和视频生成](skills/lingtu-content-create/references/product-materials.md)，使用 `lingtu skills install create --agent codex`。仅整理时无需登录，使用 Python 3.9+，图片处理与预览需要 Pillow。商品生成、图文复刻和小红书改写均可独立读取指定商品目录的 `AI参考图/素材索引.json`，按页面和色款选图，不自动上传或写入云端档案。
+旧版已安装独立整理技能时，先用 `lingtu update` 仅升级程序，再用新版执行上述 create 安装命令（替换为实际宿主）。旧技能会移至宿主扫描目录外备份，商品目录无需迁移。旧安装简称 `product-references` 仍可用。
 
 导出目录必须不存在，不会自动修改 Agent 配置。需要调用 CLI 的 Skill 使用随包的 `scripts/setup_cli.py`，先用 `--check` 复用兼容 CLI，缺少或能力不兼容时再 `--ensure` 安装经过签名校验的版本。已有有效授权直接复用，未登录时按对应来源绑定。开发构建未绑定发布源时仅支持本地检查，不能在线安装或升级。
 

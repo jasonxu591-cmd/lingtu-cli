@@ -221,3 +221,51 @@ func TestRemoveSkillsRejectsForeignTreesBeforeMovingAny(t *testing.T) {
 		t.Fatal("partial removal", err)
 	}
 }
+
+func TestLegacyReferencesMigrateAndRollback(t *testing.T) {
+	root := t.TempDir()
+	parent := filepath.Join(root, "skills")
+	legacy := filepath.Join(parent, LegacyReferences)
+	if err := os.MkdirAll(legacy, 0755); err != nil {
+		t.Fatal(err)
+	}
+	old := []byte("name: " + LegacyReferences + "\ncustom instructions")
+	if err := os.WriteFile(filepath.Join(legacy, "SKILL.md"), old, 0644); err != nil {
+		t.Fatal(err)
+	}
+	candidate := filepath.Join(root, "candidate")
+	script := `#!/bin/sh
+set -e
+dest="$4/lingtu-content-create"
+mkdir -p "$dest/scripts"
+echo "name: lingtu-content-create" > "$dest/SKILL.md"
+touch "$dest/scripts/check_library.py"
+echo '{"ok":true}'
+`
+	if err := os.WriteFile(candidate, []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	update, err := PrepareSkills(context.Background(), candidate, parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer update.Cleanup()
+	if err = update.Apply(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(legacy); !os.IsNotExist(err) {
+		t.Fatal("legacy skill still active")
+	}
+	if _, err = os.Stat(filepath.Join(parent, createSkill, "scripts/check_library.py")); err != nil {
+		t.Fatal(err)
+	}
+	if err = update.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(filepath.Join(legacy, "SKILL.md")); err != nil || !bytes.Equal(got, old) {
+		t.Fatal("legacy edits not restored", err)
+	}
+	if _, err = os.Stat(filepath.Join(parent, createSkill)); !os.IsNotExist(err) {
+		t.Fatal("new skill still active")
+	}
+}

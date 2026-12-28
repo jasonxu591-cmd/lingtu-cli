@@ -55,12 +55,27 @@ class OnboardingTests(unittest.TestCase):
         self.assertEqual(result['state'],'existing_skill')
         self.assertEqual((target/'SKILL.md').read_text(),'name: user-skill')
 
+    def test_merged_create_backs_up_legacy_only_after_tools_are_available(self):
+        parent = self.root / 'skills'
+        legacy = parent / 'lingtu-product-references'
+        legacy.mkdir(parents=True)
+        (legacy / 'SKILL.md').write_text('name: lingtu-product-references\ncustom')
+        with mock.patch.object(installer, '_install_skill', return_value={'state': 'ready'}) as install:
+            installer.install_skill('fixture', directory=parent)
+            install.assert_called_once_with('fixture', 'none', parent, 'lingtu-content-create')
+            self.assertTrue(legacy.exists())
+            tools = parent / 'lingtu-content-create/scripts'
+            tools.mkdir(parents=True)
+            (tools / 'check_library.py').touch()
+            result = installer.install_skill('fixture', directory=parent, selected=['product-references'])
+            self.assertFalse(legacy.exists())
+            self.assertIn('custom', (Path(result['skill_backup']) / 'SKILL.md').read_text())
+
     def test_business_skills_install_update_and_preserve_backups(self):
         skills = self.root / 'agent' / 'skills'
         expected = (
             'lingtu-content-inspiration', 'lingtu-content-create', 'lingtu-video-publish',
             'lingtu-audio', 'lingtu-xhs-remake', 'lingtu-link2-media-download',
-            'lingtu-product-references',
         )
 
         def export(args, **kwargs):

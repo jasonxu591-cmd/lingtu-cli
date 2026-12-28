@@ -277,7 +277,6 @@ SKILL_ALIASES = {
     "audio": "lingtu-audio",
     "xhs-remake": "lingtu-xhs-remake",
     "link2-download": "lingtu-link2-media-download",
-    "product-references": "lingtu-product-references",
 }
 
 
@@ -297,13 +296,30 @@ def install_skill(cli, agent="none", directory=None, selected=None):
         parent = choices[agent]
     names = list(SKILL_ALIASES.values())
     if selected is not None:
-        selected = [SKILL_ALIASES.get(name, name) for name in selected]
+        selected = [SKILL_ALIASES["create"] if name in ("product-references", "lingtu-product-references") else SKILL_ALIASES.get(name, name) for name in selected]
         if any(name not in names for name in selected):
             raise ValueError("未知业务 Skill")
         names = [name for name in names if name in selected]
     else:
         names = [name for name in names if (parent / name).exists() or (parent / name).is_symlink()]
+    legacy = parent / "lingtu-product-references"
+    if selected is None and legacy.is_dir() and "lingtu-content-create" not in names:
+        names.append("lingtu-content-create")
     results = [_install_skill(cli, agent, directory, name) for name in names]
+    for name, item in zip(names, results):
+        if (name == "lingtu-content-create" and item["state"] == "ready"
+                and (parent / name / "scripts/check_library.py").is_file()
+                and legacy.is_dir() and not legacy.is_symlink()):
+            manifest = legacy / "SKILL.md"
+            if (manifest.is_file() and not manifest.is_symlink()
+                    and re.search(r"^name:\s*lingtu-product-references\s*$", manifest.read_text(encoding="utf-8"), re.MULTILINE)):
+                backups = parent.parent / ".lingtu-skill-backups"
+                if backups.is_symlink():
+                    raise ValueError("备份目录不能是链接")
+                backups.mkdir(mode=0o700, exist_ok=True)
+                saved = Path(tempfile.mkdtemp(prefix="merged-", dir=backups)) / legacy.name
+                os.rename(legacy, saved)
+                item.update(changed=True, skill_backup=str(saved))
     result = dict(results[0]) if results else {"state": "skipped"}
     result["skills"] = results
     if any(r["state"] not in {"ready", "skipped", "unavailable"} for r in results):
@@ -333,7 +349,7 @@ def _install_skill(cli, agent="auto", directory=None, name="lingtu-content-inspi
         subprocess.run([str(cli), "skills", "export", "--directory", str(exported), "--json"], check=True, capture_output=True, text=True, encoding="utf-8", timeout=30)
         source = exported / name
         if not (source / "SKILL.md").is_file():
-            if name in {"lingtu-content-create", "lingtu-video-publish", "lingtu-audio", "lingtu-xhs-remake", "lingtu-link2-media-download", "lingtu-product-references"}: return {"state": "unavailable", "name": name}
+            if name in {"lingtu-content-create", "lingtu-video-publish", "lingtu-audio", "lingtu-xhs-remake", "lingtu-link2-media-download"}: return {"state": "unavailable", "name": name}
             raise ValueError("CLI 未携带业务 Skill")
         def files(root):
             if any(p.is_symlink() for p in root.rglob("*")): raise ValueError("Skill 包含链接，不能自动替换")
@@ -541,7 +557,7 @@ def uninstall_release(args):
             if not args.skills_directory and args.agent not in choices:
                 raise LifecycleError("validation", "卸载 Skill 需明确指定宿主")
             parent = Path(args.skills_directory).expanduser().absolute() if args.skills_directory else Path.home() / choices[args.agent] / "skills"
-            for name in SKILL_ALIASES.values():
+            for name in (*SKILL_ALIASES.values(), "lingtu-product-references"):
                 candidate = parent / name
                 if parent.is_symlink() or candidate.is_symlink():
                     raise LifecycleError("config", "Skill 目录是链接，未卸载")
@@ -621,7 +637,7 @@ def main():
     parser.add_argument("--require-command", nargs="+", help="required CLI command path, for example inspiration search")
     parser.add_argument("--agent", choices=["auto", "workbuddy", "codex", "claude", "none"], default="none", help="同步对应 Agent 已安装的业务 Skill，新增技能请用 --skill")
     selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--skill", action="append", choices=list(SKILL_ALIASES) + list(SKILL_ALIASES.values()), help="按需安装，可重复指定")
+    selection.add_argument("--skill", action="append", choices=list(SKILL_ALIASES) + list(SKILL_ALIASES.values()) + ["product-references", "lingtu-product-references"], help="按需安装，可重复指定")
     selection.add_argument("--all-skills", action="store_true", help="明确安装全部业务技能")
     parser.add_argument("--skills-directory", help="明确指定 Agent 的 Skills 根目录")
     parser.add_argument("--json", action="store_true", help="输出机器可解析的安装结果")

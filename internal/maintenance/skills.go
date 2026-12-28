@@ -8,11 +8,15 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/distribution"
 )
 
-var skillNames = []string{"lingtu-content-inspiration", "lingtu-content-create", "lingtu-video-publish", "lingtu-audio", "lingtu-xhs-remake", "lingtu-link2-media-download", "lingtu-product-references"}
+const LegacyReferences = "lingtu-product-references"
+const createSkill = "lingtu-content-create"
+
+var skillNames = []string{"lingtu-content-inspiration", "lingtu-content-create", "lingtu-video-publish", "lingtu-audio", "lingtu-xhs-remake", "lingtu-link2-media-download"}
 
 func SkillParent(agent, directory string) (string, error) {
 	if directory != "" {
@@ -164,9 +168,15 @@ func PrepareSkills(ctx context.Context, cli, parent string, selected ...string) 
 	if err != nil {
 		return fail(err)
 	}
-	names, err := selectedSkillNames(parent, selected)
+	legacy := filepath.Join(parent, LegacyReferences)
+	_, legacyErr := os.Lstat(legacy)
+	migrate := legacyErr == nil && (len(selected) == 0 || slices.Contains(selected, createSkill))
+	names, err := selectedSkillNames(parent, selected, skillNames)
 	if err != nil {
 		return fail(err)
+	}
+	if migrate && !slices.Contains(names, createSkill) {
+		names = append(names, createSkill)
 	}
 	for _, name := range names {
 		source, target := filepath.Join(exported, name), filepath.Join(parent, name)
@@ -197,6 +207,18 @@ func PrepareSkills(ctx context.Context, cli, parent string, selected ...string) 
 			return fail(err)
 		}
 		update.changed = append(update.changed, name)
+	}
+	// Retire the old tree only when the candidate actually contains the merged tools.
+	if migrate && update.desired[createSkill]["scripts/check_library.py"] != "" {
+		if err = validateSkill(legacy, LegacyReferences); err != nil {
+			return fail(err)
+		}
+		original, err := treeHashes(legacy)
+		if err != nil {
+			return fail(err)
+		}
+		update.original[LegacyReferences] = original
+		update.changed = append(update.changed, LegacyReferences)
 	}
 	update.result = map[string]any{"state": "ready", "changed": len(update.changed) > 0, "directory": parent, "skills": names}
 	return update, nil
@@ -248,6 +270,9 @@ func (u *SkillUpdate) Apply() error {
 				return fail(err)
 			}
 			u.saved = append(u.saved, move{target, saved})
+		}
+		if name == LegacyReferences {
+			continue
 		}
 		if err = u.rename(filepath.Join(u.stage, name), target); err != nil {
 			return fail(err)
@@ -321,11 +346,11 @@ func SyncSkills(ctx context.Context, cli, parent string, selected ...string) (ma
 func SkillNames() []string { return append([]string{}, skillNames...) }
 
 // selectedSkillNames defaults to existing trees, so updates never add capabilities.
-func selectedSkillNames(parent string, selected []string) ([]string, error) {
+func selectedSkillNames(parent string, selected, available []string) ([]string, error) {
 	names := []string{}
 	for _, name := range selected {
 		found := false
-		for _, known := range skillNames {
+		for _, known := range available {
 			if name == known {
 				found = true
 				break
@@ -335,7 +360,7 @@ func selectedSkillNames(parent string, selected []string) ([]string, error) {
 			return nil, fmt.Errorf("未知业务 Skill: %s", name)
 		}
 	}
-	for _, name := range skillNames {
+	for _, name := range available {
 		if len(selected) > 0 {
 			for _, wanted := range selected {
 				if wanted == name {
@@ -356,7 +381,7 @@ func selectedSkillNames(parent string, selected []string) ([]string, error) {
 
 // RemoveSkills moves only validated business skills outside the host scan directory.
 func RemoveSkills(parent string, selected ...string) (map[string]any, error) {
-	names, err := selectedSkillNames(parent, selected)
+	names, err := selectedSkillNames(parent, selected, append(SkillNames(), LegacyReferences))
 	if err != nil {
 		return nil, err
 	}
