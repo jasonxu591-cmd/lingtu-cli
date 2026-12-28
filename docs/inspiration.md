@@ -135,7 +135,7 @@ lingtu inspiration tasks submit '<ref>' --kind image --request-file /absolute/im
 
 ## 任务广场与待交付
 
-以个人创作人身份登录灵途代做后，运行 `lingtu inspiration hall --env production --json`。该查询只读取任务，不会接单或提交作品。
+以个人创作人身份登录灵途创作后，运行 `lingtu inspiration hall --env production --json`。该查询只读取任务，不会接单或提交作品。
 
 认证通过后，`data.deliveries` 中的 `offered`、`working` 和 `revision` 分别对应待接单、制作中和待修改。待修改任务可在 `feedback` 查看商家意见。空数组表示当前没有待处理任务。字段缺失或为 null 时，请核对 CLI 版本和站点，再刷新列表。
 

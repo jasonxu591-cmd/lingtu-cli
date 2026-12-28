@@ -18,7 +18,7 @@ import (
 )
 
 func (a *App) workspaceCommand() *cobra.Command {
-	root := &cobra.Command{Use: "workspace [id]", Aliases: []string{"workspaces", "switch"}, Short: "查看和切换灵途代做扣费工作区（仅保存到本机当前环境）"}
+	root := &cobra.Command{Use: "workspace [id]", Aliases: []string{"workspaces", "switch"}, Short: "查看和切换灵途创作扣费工作区（仅保存到本机当前环境）"}
 	for _, op := range []string{"list", "current", "use"} {
 		operation := op
 		use, n := op, 0
@@ -235,7 +235,7 @@ func (a *App) pickWorkspace(ctx context.Context, all []create.Workspace) (string
 		}
 	}
 	if len(items) == 0 {
-		return "", core.Fail("forbidden", "没有可用工作区，请先在灵途代做网页加入或创建工作区")
+		return "", core.Fail("forbidden", "没有可用工作区，请先在灵途创作网页加入或创建工作区")
 	}
 	if len(items) == 1 {
 		if !a.JSON {
@@ -254,7 +254,7 @@ func (a *App) pickWorkspace(ctx context.Context, all []create.Workspace) (string
 		for i, item := range items {
 			labels[i] = fmt.Sprintf("%q", item.Name)
 		}
-		index, err := a.choose(ctx, "选择灵途代做工作区", labels)
+		index, err := a.choose(ctx, "选择灵途创作工作区", labels)
 		if err != nil {
 			return "", err
 		}
@@ -263,7 +263,7 @@ func (a *App) pickWorkspace(ctx context.Context, all []create.Workspace) (string
 	return readWorkspaceChoice(a.In, a.Err, items)
 }
 func readWorkspaceChoice(in io.Reader, out io.Writer, items []create.Workspace) (string, error) {
-	if _, err := fmt.Fprintln(out, "选择灵途代做工作区："); err != nil {
+	if _, err := fmt.Fprintln(out, "选择灵途创作工作区："); err != nil {
 		return "", err
 	}
 	for i, w := range items {
