@@ -16,16 +16,14 @@ func (a *App) loginWizardCommand() *cobra.Command {
 	cmd := a.loginCommand()
 	browserLogin := cmd.RunE
 	cmd.Short = "选择灵途 AI 或灵途造物授权入口"
-	cmd.Long = "灵途 AI 打开自己的网页确认绑定并自动保存独立 API Key；灵途造物旗下应用在账号中心完成设备授权。灵途 AI 手动导入可使用 --manual（隐藏输入）或 --stdin。登录与应用扣费权限分别确认。\n脚本使用 --system create、audio、link2 或 lingtuai 选择应用；--systems create,audio 可在同一网页授权多个统一账号应用。"
+	cmd.Long = "灵途 AI 打开自己的网页确认绑定并自动保存独立 API Key；灵途造物旗下应用在账号中心完成设备授权。灵途 AI 手动导入可使用 --manual（隐藏输入）或 --stdin。登录与应用扣费权限分别确认。\n脚本使用 --system create、link2 或 lingtuai 选择应用；--systems create,link2 可在同一网页授权多个统一账号应用。"
 	var stdin bool
 	var manual bool
-	var reuseFrom string
-	cmd.Flags().StringVar(&reuseFrom, "reuse-from", "", "显式复用已有统一Key，目前仅支持audio复用create")
-	cmd.Flags().BoolVar(&stdin, "stdin", false, "从标准输入读取API Key，须指定--system lingtuai或audio")
+	cmd.Flags().BoolVar(&stdin, "stdin", false, "从标准输入读取API Key，须指定--system lingtuai")
 	cmd.Flags().BoolVar(&manual, "manual", false, "灵途 AI 手动隐藏输入独立 API Key")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		if cmd.Flags().Changed("systems") {
-			if manual || stdin || reuseFrom != "" {
+			if manual || stdin {
 				return core.Invalid("--systems 仅用于网页授权")
 			}
 			return browserLogin(cmd, args)
@@ -33,16 +31,13 @@ func (a *App) loginWizardCommand() *cobra.Command {
 		if manual && (stdin || (a.System != "" && a.System != "lingtuai")) {
 			return core.Invalid("--manual 仅适用于灵途 AI，不能与 --stdin 组合")
 		}
-		if stdin && a.System != "lingtuai" && a.System != "audio" {
+		if stdin && a.System != "lingtuai" {
 			return core.Invalid("--stdin 须配合 --system lingtuai；网页授权不读取 API Key")
-		}
-		if reuseFrom != "" && a.System != "audio" {
-			return core.Invalid("--reuse-from仅支持--system audio")
 		}
 		if a.System == "" {
 			f, ok := a.In.(*os.File)
 			if a.JSON || !ok || !term.IsTerminal(int(f.Fd())) {
-				return core.Invalid("请用 --system 指定应用（create、audio、link2、lingtuai），或用 --systems 一次授权多个统一账号应用")
+				return core.Invalid("请用 --system 指定应用（create、link2、lingtuai），或用 --systems 一次授权多个统一账号应用")
 			}
 			var selected string
 			var err error
@@ -85,19 +80,11 @@ func (a *App) loginWizardCommand() *cobra.Command {
 		if manual && a.System != "lingtuai" {
 			return core.Invalid("--manual 仅适用于灵途 AI")
 		}
-		if (stdin || manual || reuseFrom != "") && (cmd.Flags().Changed("authorization-origin") || cmd.Flags().Changed("login-timeout")) {
+		if (stdin || manual) && (cmd.Flags().Changed("authorization-origin") || cmd.Flags().Changed("login-timeout")) {
 			return core.Invalid("网页授权参数不能与手动 Key 绑定组合")
 		}
 		switch a.System {
 		case "create", "link2":
-			return browserLogin(cmd, args)
-		case "audio":
-			if stdin || reuseFrom != "" {
-				if cmd.Flags().Changed("no-browser") || cmd.Flags().Changed("device-name") {
-					return core.Invalid("网页授权参数不能与手动 Key 绑定组合")
-				}
-				return a.audioLogin(cmd, stdin, reuseFrom)
-			}
 			return browserLogin(cmd, args)
 		case "lingtuai":
 			if !stdin && !manual {
@@ -144,7 +131,7 @@ func (a *App) loginWizardCommand() *cobra.Command {
 			}
 			return nil
 		default:
-			return core.Invalid("请选择 --system create、audio、link2 或 lingtuai；其他系统请使用 auth import --system <系统标识>")
+			return core.Invalid("请选择 --system create、link2 或 lingtuai；其他系统请使用 auth import --system <系统标识>")
 		}
 	}
 	return cmd
@@ -189,21 +176,6 @@ func readLoginSelection(in io.Reader) (string, error) {
 		return "", core.Invalid("无效选择，请输入 1（灵途 AI）或 2（灵途造物）")
 	}
 }
-func readUnifiedAppSelection(in io.Reader) (string, error) {
-	value, err := readMenuLine(in)
-	if err != nil {
-		return "", err
-	}
-	switch value {
-	case "1", "create":
-		return "create", nil
-	case "2", "audio":
-		return "audio", nil
-	default:
-		return "", core.Invalid("无效选择，请输入 1（灵途创作）或 2（灵途声音大师）")
-	}
-}
-
 func (a *App) chooseDeviceSystems(cmd *cobra.Command) ([]string, error) {
 	labels := make([]string, len(deviceSystems))
 	for i, system := range deviceSystems {

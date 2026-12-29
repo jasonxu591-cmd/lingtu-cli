@@ -13,7 +13,7 @@ import (
 )
 
 func TestLoginSelectionLeavesSecretUnread(t *testing.T) {
-	for _, pair := range [][2]string{{"1", "lingtuai"}, {"2", "lingtuzaowu"}, {"audio", "audio"}, {"create", "create"}, {"lingtuai\r", "lingtuai"}} {
+	for _, pair := range [][2]string{{"1", "lingtuai"}, {"2", "lingtuzaowu"}, {"create", "create"}, {"lingtuai\r", "lingtuai"}} {
 		in := strings.NewReader(pair[0] + "\nsecret\n")
 		got, err := readLoginSelection(in)
 		if err != nil || got != pair[1] || in.Len() != len("secret\n") {
@@ -103,20 +103,5 @@ func TestLoginDoesNotVerifyAnEnvironmentKeyInsteadOfImportedKey(t *testing.T) {
 	code := Run(context.Background(), []string{"login", "--system", "lingtuai", "--env", "testing", "--stdin", "--json"}, strings.NewReader("sk-new-input"), &out, &stderr, "test")
 	if code != 2 || !strings.Contains(stderr.String(), "环境变量优先") || strings.Contains(stderr.String(), "sk-environment") {
 		t.Fatal(code, stderr.String())
-	}
-}
-
-func TestUnifiedApplicationSelectionDoesNotConsumeNextLine(t *testing.T) {
-	for _, pair := range [][2]string{{"1", "create"}, {"2", "audio"}, {"create", "create"}, {"audio", "audio"}} {
-		in := strings.NewReader(pair[0] + "\nremaining\n")
-		got, err := readUnifiedAppSelection(in)
-		if err != nil || got != pair[1] || in.Len() != len("remaining\n") {
-			t.Fatal(pair, got, err, in.Len())
-		}
-	}
-	for _, input := range []string{"3\n", "q\n", "lingtuai\n"} {
-		if _, err := readUnifiedAppSelection(strings.NewReader(input)); err == nil {
-			t.Fatal("accepted", input)
-		}
 	}
 }

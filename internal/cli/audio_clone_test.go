@@ -52,7 +52,7 @@ func TestAudioCloneFlowListAndUsePrivateVoice(t *testing.T) {
 			t.Error("missing auth")
 		}
 		switch r.URL.Path {
-		case "/api/voice-uploads":
+		case "/api/audio/voice-uploads":
 			if e := r.ParseMultipartForm(1 << 20); e != nil {
 				t.Error(e)
 			}
@@ -67,14 +67,14 @@ func TestAudioCloneFlowListAndUsePrivateVoice(t *testing.T) {
 				t.Error("wrong upload")
 			}
 			fmt.Fprintf(w, `{"id":%q,"duration":4,"expires_at":"2099-01-01T00:00:00Z"}`, cloneUploadID)
-		case "/api/voice-uploads/" + cloneUploadID + "/clips":
+		case "/api/audio/voice-uploads/" + cloneUploadID + "/clips":
 			var in map[string]int
 			json.NewDecoder(r.Body).Decode(&in)
 			if len(in) != 2 || in["start_ms"] != 1000 || in["end_ms"] != 3000 {
 				t.Error(in)
 			}
 			fmt.Fprintf(w, `{"id":%q,"duration":2}`, cloneClipID)
-		case "/api/my-voices":
+		case "/api/audio/my-voices":
 			if r.Method == "GET" {
 				fmt.Fprintf(w, `{"voices":[%s]}`, cloneVoice)
 				return
@@ -89,7 +89,9 @@ func TestAudioCloneFlowListAndUsePrivateVoice(t *testing.T) {
 				t.Error(in)
 			}
 			fmt.Fprintf(w, `{"voice":%s}`, cloneVoice)
-		case "/api/tts/jobs":
+		case "/api/audio/tts/estimate":
+			fmt.Fprint(w, `{"organizationId":"personal","available":"200","expected":8,"maximum":16}`)
+		case "/api/audio/tts/jobs":
 			var in map[string]any
 			json.NewDecoder(r.Body).Decode(&in)
 			if in["voice"] != "pv_abcdefghijkl" {
@@ -106,7 +108,7 @@ func TestAudioCloneFlowListAndUsePrivateVoice(t *testing.T) {
 	}
 	data := v["data"].(map[string]any)
 	op := data["operation"].(string)
-	if key != op || data["voice"].(map[string]any)["name"] != "pv_abcdefghijkl" || counts["/api/tts/jobs"] != 0 {
+	if key != op || data["voice"].(map[string]any)["name"] != "pv_abcdefghijkl" || counts["/api/audio/tts/jobs"] != 0 {
 		t.Fatal(data, counts)
 	}
 	o, e := local.Load(op, "testing", origin)
@@ -114,7 +116,7 @@ func TestAudioCloneFlowListAndUsePrivateVoice(t *testing.T) {
 		t.Fatal(o, e)
 	}
 	os.Remove(o.Source)
-	if code, _, _, stderr = createInvoke(t, "audio", "clone", "--resume", op, "--json"); code != 0 || counts["/api/voice-uploads"] != 1 || counts["/api/my-voices"] != 1 {
+	if code, _, _, stderr = createInvoke(t, "audio", "clone", "--resume", op, "--json"); code != 0 || counts["/api/audio/voice-uploads"] != 1 || counts["/api/audio/my-voices"] != 1 {
 		t.Fatal(code, stderr, counts)
 	}
 	if code, _, _, stderr = createInvoke(t, "audio", "voices", "--mine", "--json"); code != 0 {
@@ -133,13 +135,13 @@ func TestAudioCloneCreateUnknownResumesOriginalKeyOnly(t *testing.T) {
 	firstKey := ""
 	origin := audioSetup(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/voice-uploads":
+		case "/api/audio/voice-uploads":
 			uploads++
 			fmt.Fprintf(w, `{"id":%q,"duration":4,"expires_at":"2099-01-01T00:00:00Z"}`, cloneUploadID)
-		case "/api/voice-uploads/" + cloneUploadID + "/clips":
+		case "/api/audio/voice-uploads/" + cloneUploadID + "/clips":
 			clips++
 			fmt.Fprintf(w, `{"id":%q,"duration":2}`, cloneClipID)
-		case "/api/my-voices":
+		case "/api/audio/my-voices":
 			creates++
 			if creates == 1 {
 				firstKey = r.Header.Get("Idempotency-Key")
@@ -174,7 +176,7 @@ func TestAudioCloneUnknownNonIdempotentStagesNeverRepeat(t *testing.T) {
 			calls := 0
 			audioSetup(t, func(w http.ResponseWriter, r *http.Request) {
 				calls++
-				if stage == "clip" && r.URL.Path == "/api/voice-uploads" {
+				if stage == "clip" && r.URL.Path == "/api/audio/voice-uploads" {
 					fmt.Fprintf(w, `{"id":%q,"duration":4,"expires_at":"2099-01-01T00:00:00Z"}`, cloneUploadID)
 					return
 				}
@@ -260,9 +262,9 @@ func TestAudioCloneResumeKnownStagesAndRejectChangedPreparedFile(t *testing.T) {
 			origin := audioSetup(t, func(w http.ResponseWriter, r *http.Request) {
 				calls = append(calls, r.URL.Path)
 				switch r.URL.Path {
-				case "/api/voice-uploads/" + cloneUploadID + "/clips":
+				case "/api/audio/voice-uploads/" + cloneUploadID + "/clips":
 					fmt.Fprintf(w, `{"id":%q,"duration":2}`, cloneClipID)
-				case "/api/my-voices":
+				case "/api/audio/my-voices":
 					fmt.Fprintf(w, `{"voice":%s}`, cloneVoice)
 				default:
 					t.Error("stage unnecessarily repeated", r.URL.Path)

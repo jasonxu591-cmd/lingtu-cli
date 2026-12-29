@@ -129,7 +129,7 @@ func TestParseDeviceSystemsRejectsOtherIdentityAndDuplicates(t *testing.T) {
 			t.Fatalf("accepted %q", input)
 		}
 	}
-	if out, err := parseDeviceSystems("link2, create,audio"); err != nil || !reflect.DeepEqual(out, []string{"link2", "create", "audio"}) {
+	if out, err := parseDeviceSystems("link2, create"); err != nil || !reflect.DeepEqual(out, []string{"link2", "create"}) {
 		t.Fatal(out, err)
 	}
 }

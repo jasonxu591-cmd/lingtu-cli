@@ -30,7 +30,12 @@ func TestAudioSubmitResumeQueryAndExport(t *testing.T) {
 	settled := false
 	audioSetup(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/tts/jobs":
+		case "/api/audio/tts/estimate":
+			fmt.Fprint(w, `{"organizationId":"personal","available":"100.0","expected":10,"maximum":12}`)
+		case "/api/audio/tts/jobs":
+			if r.Header.Get("X-Audio-Max-Units") != "120" {
+				t.Error("missing preview limit")
+			}
 			posts++
 			k := r.Header.Get("Idempotency-Key")
 			if key != "" && key != k {
@@ -39,7 +44,7 @@ func TestAudioSubmitResumeQueryAndExport(t *testing.T) {
 			key = k
 			w.WriteHeader(202)
 			fmt.Fprint(w, `{"jobId":"job"}`)
-		case "/api/tts/jobs/job":
+		case "/api/audio/tts/jobs/job":
 			fmt.Fprintf(w, `{"id":"job","state":"succeeded","billingState":%q,"subtitle":{"sentences":[{"start_time":0,"end_time":1234,"text":"hello"}]}}`, map[bool]string{true: "settled", false: "capturing"}[settled])
 		default:
 			t.Error(r.URL.Path)
@@ -115,7 +120,7 @@ func TestAudioAmbiguousUploadPersistsAndExplicitlyRecovers(t *testing.T) {
 		t.Fatal(posts, err)
 	}
 }
-func TestAudioExplicitKeyReuseAndLogoutIsolation(t *testing.T) {
+func TestAudioLegacyLogoutIsolation(t *testing.T) {
 	origin := audioSetup(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/credits/status" {
 			t.Error(r.URL.Path)
@@ -127,11 +132,8 @@ func TestAudioExplicitKeyReuseAndLogoutIsolation(t *testing.T) {
 	if e := credentials.Set("testing", "create", origin, secret); e != nil {
 		t.Fatal(e)
 	}
-	if c, v, _, e := createInvoke(t, "login", "--system", "audio", "--reuse-from", "create", "--json"); c != 0 || v["data"].(map[string]any)["spend_authorized"] != false {
-		t.Fatal(v, e)
-	}
-	if k, _, e := credentials.Get("testing", "audio", origin); e != nil || k != secret {
-		t.Fatal(e)
+	if err := credentials.Set("testing", "audio", origin, secret); err != nil {
+		t.Fatal(err)
 	}
 	if c, _, _, e := createInvoke(t, "auth", "logout", "--system", "audio", "--json"); c != 0 {
 		t.Fatal(e)
@@ -174,7 +176,7 @@ func TestAudioBrowserLoginDoesNotReuseAnotherProductsKey(t *testing.T) {
 	if code, _, _, _ := createInvoke(t, "login", "--system", "audio", "--no-browser", "--json"); code == 0 {
 		t.Fatal("accepted unavailable browser flow")
 	}
-	if k, _, _ := credentials.Get("testing", "audio", origin); k != "" || calls != 1 {
+	if k, _, _ := credentials.Get("testing", "audio", origin); k != "" || calls != 0 {
 		t.Fatal("silently reused or saved without approval")
 	}
 }
@@ -191,5 +193,23 @@ func TestAudioRateLimitWaitRespectsDeadlineWithoutSubmitting(t *testing.T) {
 	})
 	if c, _, _, e := createInvoke(t, "audio", "status", "--kind", "speak", "--id", "job", "--wait", "--wait-timeout", "30ms", "--json"); c == 0 || !strings.Contains(e, "timeout") || calls.Load() != 1 {
 		t.Fatal(c, calls.Load(), e)
+	}
+}
+
+func TestDubbingUsesCreationWithExplicitTeamOnly(t *testing.T) {
+	for _, org := range []string{"", "team-a"} {
+		audioSetup(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/api/audio/voices" || r.Header.Get("X-Organization-Id") != org || r.Header.Get("Authorization") != "Bearer ltak_"+strings.Repeat("x", 43) {
+				t.Error("incorrect workspace or credential")
+			}
+			fmt.Fprint(w, `{"voices":[]}`)
+		})
+		args := []string{"audio", "voices", "--json"}
+		if org != "" {
+			args = append(args, "--organization", org)
+		}
+		if code, _, _, e := createInvoke(t, args...); code != 0 {
+			t.Fatal(e)
+		}
 	}
 }

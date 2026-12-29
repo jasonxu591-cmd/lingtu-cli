@@ -9,7 +9,7 @@ import (
 
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/credentials"
-	audioapi "github.com/jasonxu591-cmd/lingtu-cli/internal/systems/audio"
+
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/lingtuai"
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/link2"
 	"github.com/spf13/cobra"
@@ -28,15 +28,6 @@ func (a *App) verifyConnection(ctx context.Context, c *core.Client, source strin
 			return nil, identityVerificationError(err)
 		}
 		return map[string]any{"configured": true, "verified": true, "system": a.System, "environment": a.Environment, "source": source}, nil
-	}
-	if a.System == "audio" {
-		out, e := (audioapi.Client{API: c}).Verify(ctx)
-		if e != nil {
-			return nil, identityVerificationError(e)
-		}
-		out["environment"] = a.Environment
-		out["source"] = source
-		return out, nil
 	}
 	if a.System == "link2" {
 		if _, err := (link2.Client{API: c}).Balance(ctx); err != nil {
@@ -133,8 +124,7 @@ func openAuthorization(target string) {
 
 func authorizedApplication(system string) string {
 	switch system {
-	case "audio":
-		return "灵途声音大师"
+
 	case "link2":
 		return "灵途 AI 导航"
 	}

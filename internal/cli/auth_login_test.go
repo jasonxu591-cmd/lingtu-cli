@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
-	"github.com/jasonxu591-cmd/lingtu-cli/internal/credentials"
 	"github.com/zalando/go-keyring"
 )
 
@@ -128,51 +127,15 @@ func TestApprovedDeviceCredentialWriteFailure(t *testing.T) {
 	}
 }
 
-func TestAudioUsesCentralBrowserAuthorizationAndKeepsApplicationScopesSeparate(t *testing.T) {
-	credential := "ltak_" + strings.Repeat("a", 43)
-	origin := audioSetup(t, func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/api/agent/auth":
-			fmt.Fprint(w, `{"accountOrigin":"https://login.lingtuzaowu.com","deviceAuthorization":true}`)
-		case "/api/agent/auth/login":
-			fmt.Fprintf(w, `{"deviceCode":%q,"userCode":"ABCD-2345","verificationUrl":"https://login.lingtuzaowu.com/account/cli/authorize?code=ABCD-2345","expiresIn":30,"interval":5}`, strings.Repeat("d", 43))
-		case "/api/agent/auth/poll":
-			fmt.Fprintf(w, `{"state":"approved","credential":%q}`, credential)
-		case "/api/agent/auth/complete":
-			fmt.Fprint(w, `{"state":"completed"}`)
-		case "/api/credits/status":
-			if r.Header.Get("Authorization") != "Bearer "+credential {
-				t.Error("wrong app credential")
-			}
-			fmt.Fprint(w, `{"state":"needs-authorization"}`)
-		default:
-			t.Error("unexpected endpoint", r.URL.Path)
+func TestRetiredAudioAuthorization(t *testing.T) {
+	audioSetup(t, func(w http.ResponseWriter, r *http.Request) { t.Error("unexpected request", r.URL.Path) })
+	for _, args := range [][]string{
+		{"login", "--system", "audio"}, {"auth", "login", "--system", "audio"}, {"auth", "import", "--system", "audio", "--stdin"},
+		{"login", "--systems", "create,audio"}, {"auth", "status", "--system", "audio", "--verify"}, {"login", "--system", "audio", "--reuse-from", "create"},
+		{"status", "--system", "audio"}, {"balance", "--system", "audio"},
+	} {
+		if code, _, _, _ := createInvoke(t, append(args, "--json")...); code == 0 {
+			t.Fatal(args)
 		}
-		if r.URL.Path != "/api/credits/status" && r.Header.Get("Authorization") != "" {
-			t.Error("another app key was forwarded")
-		}
-	})
-	t.Setenv("LINGTU_TESTING_AUDIO_API_KEY", "")
-	code, result, out, stderr := createInvoke(t, "login", "--system", "audio", "--no-browser", "--device-name", "test device", "--json")
-	if code != 0 {
-		t.Fatal(code, stderr)
-	}
-	data := result["data"].(map[string]any)
-	if data["verified"] != true || data["spend_authorized"] != false {
-		t.Fatal(data)
-	}
-	stored, _, err := credentials.Get("testing", "audio", origin)
-	if err != nil || stored != credential {
-		t.Fatal("not saved", err)
-	}
-	other, _, err := credentials.Get("testing", "create", origin)
-	if err != nil || other == credential {
-		t.Fatal("another app binding overwritten", err)
-	}
-	if strings.Contains(out+stderr, credential) || strings.Contains(out+stderr, strings.Repeat("d", 43)) {
-		t.Fatal("secret exposed")
-	}
-	if !strings.Contains(stderr, "https://login.lingtuzaowu.com/account/cli/authorize") {
-		t.Fatal("not central authorization", stderr)
 	}
 }

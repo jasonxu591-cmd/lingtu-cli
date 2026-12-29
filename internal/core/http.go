@@ -253,7 +253,8 @@ func (c *Client) requestLimit(ctx context.Context, method, path string, body any
 	req.Header.Set("Accept", accept)
 	req.Header.Set("User-Agent", "lingtu-cli/"+c.Version)
 	for k, v := range headers {
-		if k != "Idempotency-Key" && !(k == "X-Creation-Request-Id" && c.Service == "create" && method == "POST" &&
+		audioLimit := k == "X-Audio-Max-Units" && c.Service == "create" && method == "POST" && path == "/api/audio/tts/jobs" && regexp.MustCompile("^[1-9][0-9]{0,9}$").MatchString(v)
+		if !audioLimit && k != "Idempotency-Key" && !(k == "X-Creation-Request-Id" && c.Service == "create" && method == "POST" &&
 			(path == "/api/agent/creation/preview" || path == "/api/agent/creation/tasks" || path == "/api/agent/creation/batches") && creationHeaderID.MatchString(v)) {
 			return nil, "", Invalid("不支持此请求头")
 		}

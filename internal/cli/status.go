@@ -27,15 +27,15 @@ type accountStatus struct {
 func (a *App) statusCommand() *cobra.Command {
 	var verify bool
 	cmd := &cobra.Command{Use: "status", Args: argsN(0), Short: "查看各产品凭证与当前地址；--verify 请求只读身份接口", RunE: func(cmd *cobra.Command, args []string) error {
-		if a.System != "" && a.System != "create" && a.System != "lingtuai" && a.System != "audio" && a.System != "link2" {
-			return core.Invalid("请选择 --system create、lingtuai、audio 或 link2")
+		if a.System != "" && a.System != "create" && a.System != "lingtuai" && a.System != "link2" {
+			return core.Invalid("请选择 --system create、lingtuai 或 link2")
 		}
 		conf, err := config.Load()
 		if err != nil {
 			return err
 		}
 		selected := a.System
-		allProducts := [][2]string{{"create", "灵途创作"}, {"lingtuai", "灵途 AI"}, {"audio", "声音大师"}, {"link2", "灵途 AI 导航"}}
+		allProducts := [][2]string{{"create", "灵途创作"}, {"lingtuai", "灵途 AI"}, {"link2", "灵途 AI 导航"}}
 		products := make([][2]string, 0, len(allProducts))
 		for _, product := range allProducts {
 			if selected != "" && selected != product[0] {

@@ -1,7 +1,7 @@
 ---
 name: lingtu-link2-media-download
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
 description: 全平台媒体内容下载 by 灵途 AI 导航。用户要通过灵途 AI 导航或 link2.cn 下载公开社媒视频和图文，或仅提取作品下载地址时使用。支持 TikTok、抖音、微信视频号、Instagram 和小红书。也可按 TikTok 账号查询公开主页作品列表并翻页。
 ---
 
@@ -16,7 +16,7 @@ python3 scripts/setup_cli.py --check --capability navigation-media --require-com
 lingtu auth status --system link2 --json
 ```
 
-首次绑定时运行 `lingtu login --system link2`，让用户在账号中心核对应用和确认码。用户同时明确要求绑定创作或声音大师时，用 `lingtu login --systems create,link2` 或相应的应用列表，只打开一次确认页面。CLI 自动保存凭证，导航自动关联账号。需要复核时运行 `lingtu auth status --system link2 --verify --json`。已有手动 Key 可由用户在终端通过 `lingtu auth import --system link2` 导入。
+首次绑定时运行 `lingtu login --system link2`，让用户在账号中心核对应用和确认码。用户同时明确要求绑定灵途创作时，用 `lingtu login --systems create,link2`，只打开一次确认页面。CLI 自动保存凭证，导航自动关联账号。需要复核时运行 `lingtu auth status --system link2 --verify --json`。已有手动 Key 可由用户在终端通过 `lingtu auth import --system link2` 导入。
 
 ## 查询 TikTok 主页作品
 

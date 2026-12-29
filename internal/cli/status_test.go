@@ -73,18 +73,18 @@ func TestStatusAggregatesWithoutNetworkAndVerifiesExplicitly(t *testing.T) {
 		return reply.Data
 	}
 	local := invoke()
-	if len(calls()) != 0 || len(local.Products) != 4 || !local.Ready || local.Products[1].Verified {
+	if len(calls()) != 0 || len(local.Products) != 3 || !local.Ready || local.Products[1].Verified {
 		t.Fatal("local status made claims or requests", local)
 	}
 	checked := invoke("--verify")
-	if len(calls()) != 4 || !checked.Ready || !checked.Products[0].Verified || !checked.Products[1].Verified || !checked.Products[3].Verified {
+	if len(calls()) != 3 || !checked.Ready || !checked.Products[0].Verified || !checked.Products[1].Verified || !checked.Products[2].Verified {
 		t.Fatal(checked, calls())
 	}
 	var textOut, textErr bytes.Buffer
 	if code := Run(context.Background(), []string{"status", "--env", "testing", "--verify"}, strings.NewReader(""), &textOut, &textErr, "test"); code != 0 {
 		t.Fatal(code, textErr.String())
 	}
-	if !strings.Contains(textOut.String(), "算力扣费：未授权，请前往声音大师网页完成授权") || strings.Contains(textOut.String(), "Audio网页") {
+	if strings.Contains(textOut.String(), "声音大师") || strings.Contains(textOut.String(), "Audio网页") {
 		t.Fatalf("unexpected spend authorization copy:\n%s", textOut.String())
 	}
 	failAI = true

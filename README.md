@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.74](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.74)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.75](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.75)。命令名为 `lingtu`。
 
 运行 `lingtu update` 升级后，在工作台「待交付」复制制作或改稿指令，使用商家冻结的本篇预算。也可直接[查看任务广场交付列表](docs/inspiration.md#任务广场与待交付)。
 
@@ -10,7 +10,7 @@
 
 ## 终端主菜单
 
-主菜单顶部显示当前账号和灵途创作工作区。「账号与余额」展示灵途 AI 独立点数、灵途创作工作区余额、声音大师个人钱包，以及灵途 AI 导航的站内积分和共享算力。灵途创作余额按当前选择的工作区查询，未登录、网络异常和工作区失效会单独标记。
+主菜单顶部显示当前账号和灵途创作工作区。「账号与余额」展示灵途 AI 独立点数、灵途创作工作区余额，以及灵途 AI 导航的站内积分和共享算力。灵途创作余额按当前选择的工作区查询，未登录、网络异常和工作区失效会单独标记。
 
 直接输入 `lingtu` 即可进入主菜单：登录、切换工作区、刷新全部产品账号和余额。操作结束后返回菜单，输入 `q` 退出。登录继续使用灵途 AI / 灵途造物两个入口；切换工作区保留唯一自动选择、多个编号选择的规则。
 
@@ -29,10 +29,10 @@ lingtu
 | 商品图片、带货视频生成与参考视频理解（底层 content 命令） | `content` | `lingtuai` | `https://api.ailingtu.com` | `lingtu-content-create` |
 | 小红书链接提取、策划与复刻 | `inspiration images` | `create` | `https://create.ailingtu.cn` | `lingtu-xhs-remake` |
 | TikTok 视频与图文发布 | `publish` | `lingtuai` | `https://api.ailingtu.com` | `lingtu-video-publish` |
-| 灵途声音大师：配音、参考音色克隆、音频/视频转文字 | `audio` | `audio` | `https://audio.ailingtu.cn` | `lingtu-audio` |
+| 灵途创作：配音、参考音色克隆、音频/视频转文字 | `audio` | `create` | `https://create.ailingtu.cn` | `lingtu-audio` |
 | 灵途 AI 导航：公开作品提取和余额 | `content material fetch --system link2`、`balance --system link2` | `link2` | `https://link2.cn` | [`lingtu-link2-media-download`](skills/lingtu-link2-media-download/SKILL.md) |
 
-`create`、`audio` 和 `link2` 使用灵途造物账号中心的设备授权。应用访问和算力扣费分别授权。`lingtuai` 使用独立 Key 与结算。凭据按环境、系统和 origin 隔离，不自动跨产品发送。
+`create` 和 `link2` 使用灵途造物账号中心的设备授权。应用访问和算力扣费分别授权。`lingtuai` 使用独立 Key 与结算。凭据按环境、系统和 origin 隔离，不自动跨产品发送。
 
 新版灵途创作的关键词搜索成功扣 1 算力，AI 搜索有结果扣 2 算力，案例读取免费。取下一页时沿用上一页的 `operation_id` 作为 `--request-id`，只改页码；AI 也可使用原 `--search-id`。按来源筛选可用 `--inspiration tk-photo`、`tk-video`、`xhs-photo` 或 `1688`。[灵途创作公开接口](https://create.ailingtu.cn/docs/api.md)
 
@@ -87,7 +87,7 @@ CLI 核心命令及原生 `install/update/uninstall` 无需 Go、Node、Python �
 
 - Skill 安装检查工具需要 Python 3.9+；保留的 `install.py` 引导器还需要支持 Ed25519 的 OpenSSL 3+。
 - TikTok 发布排期引擎需要 Python 3.9+（含标准库 sqlite3）；Windows 缺少 IANA 时区数据时需准备 `tzdata`。公开 preview.24 的非带货视频检查还需要 `ffprobe`。
-- 声音大师转写本地视频需要 `ffmpeg` 提取首条音轨；直接转写支持的音频文件无需此步骤。
+- 灵途创作转写本地视频需要 `ffmpeg` 提取首条音轨；直接转写支持的音频文件无需此步骤。
 
 原生安装复制当前运行的程序，首次下载仍需核对可信来源与哈希。后续在线升级使用内置公钥校验签名清单、SHA-256、归档大小与候选版本。
 
@@ -96,18 +96,17 @@ CLI 核心命令及原生 `install/update/uninstall` 无需 Go、Node、Python �
 ```sh
 lingtu login                          # 在交互终端选择授权入口及应用
 lingtu login --system create            # 灵途创作：网页设备授权
-lingtu login --system audio           # 声音大师：网页设备授权
 lingtu login --system link2           # 灵途 AI 导航：网页设备授权
 lingtu login --systems create,link2   # 在同一个网页授权两个应用
 lingtu login --system lingtuai        # 灵途 AI：网页确认绑定，自动保存独立 Key 并验证
 lingtu status                         # 本地汇总，不联网
 lingtu status --verify                # 逐产品请求只读身份接口
-lingtu auth status --system audio --verify --json
+lingtu auth status --system create --verify --json
 ```
 
-运行 `lingtu login`，选择「灵途造物」后可勾选灵途创作、声音大师和灵途 AI 导航。选好后打开统一账号中心，在同一个网页确认应用列表和当前设备。CLI 会分别保存并验证各应用的凭证，已有有效授权可直接复用。共享算力使用权限仍按应用设置。独立的灵途 AI 在自己的网页登录绑定。
+运行 `lingtu login`，选择「灵途造物」后可勾选灵途创作和灵途 AI 导航。选好后打开统一账号中心，在同一个网页确认应用列表和当前设备。CLI 会分别保存并验证各应用的凭证，已有有效授权可直接复用。共享算力使用权限仍按应用设置。独立的灵途 AI 在自己的网页登录绑定。
 
-脚本或 Agent 可用 `--system` 指定一个应用，或用 `--systems create,audio,link2` 选择多个统一账号应用。加 `--no-browser` 只显示确认链接。非生产环境追加 `--env`。
+脚本或 Agent 可用 `--system` 指定一个应用，或用 `--systems create,link2` 选择多个统一账号应用。加 `--no-browser` 只显示确认链接。非生产环境追加 `--env`。
 
 低层 `auth import` 只保存凭据，需要验证时另执行 `auth status --verify`。不要把 Key 发到聊天或写入命令参数。
 
@@ -115,7 +114,7 @@ Windows 上若 Codex 和普通 PowerShell 的授权表现不同，先在两个�
 
 从 preview.39 起，验证成功也报告实际 `source`，灵途创作成功结果的 `system` 统一为 `create`（旧调用方请将曾收到的 `idea` 迁移为 `create`）。失败可查看 stderr 上的 JSON：`CREDENTIAL_STORE_READ_FAILED` 表示无法读取凭证库；`CREDENTIAL_NOT_CONFIGURED` 表示未找到凭证；`CREDENTIAL_STORE_WRITE_FAILED` 表示写入失败。凭证库错误在可获取时附带数字 `windows_error_code`，不输出底层错误文本；`stage: identity_verify` 表示已进入身份校验，结合 `type` 判断网络或鉴权失败。若网页已确认而保存失败，不要在同一会话反复扫码；先核对账号中心是否留下未使用设备，再按错误提示切换到普通 PowerShell。读取成功或找不到记录不保证随后能写入。
 
-同一统一 Key 可以分别授权灵途创作与声音大师，但仅在用户明确选择时执行 `lingtu login --system audio --reuse-from create`，不会自动复用。
+旧版凭据可用 `lingtu auth logout --system audio` 单独清理。仅清理本机凭据，环境变量和账号中心授权需分别处理。
 
 `status` 区分未登录、已配置未验证、已验证和检查失败。JSON 中的 `ready` 在未带 `--verify` 时仅表示本地配置就绪；验证模式还应检查逐产品 `verified`。汇总成功输出时退出 0，即使某产品验证失败；需要单产品失败退出码时使用 `auth status --system <系统> --verify`。
 
@@ -196,11 +195,13 @@ lingtu publish status --batch <batch-id> --refresh --json
 
 `publish preview` 校验并返回批次，不上传素材或创建发布任务。用户确认后提交，内容变化须重新预览。条目和设置直接传参数或标准输入，不生成 CSV/XLSX、方案文件或批次目录。私有状态库保存审核指纹、锁和提交记录；已提交或结果未知的条目不会因重复运行而重发。只有平台 `SUCCESS/COMPLETED` 才表示发布成功。参数、账号权限与恢复规则见 [发布 Skill](skills/lingtu-video-publish/SKILL.md)。
 
-### 灵途声音大师
+### 灵途创作 · 配音生成
+
+升级后使用 `lingtu login --system create` 和创作站授权。新命令默认使用个人工作区，团队任务显式加 `--organization <工作区ID>`。恢复操作沿用保存的工作区。旧站的操作记录请在原站核对，不要重新提交。配音和转写历史均支持 `--offset` 分页。
 
 ```sh
 lingtu audio voices --json
-lingtu audio voices --mine --json       # 本人已保存音色（需后端开放Key接口）
+lingtu audio voices --mine --json       # 当前工作区已保存的音色
 # 免费创建参考音色；上传原录音，服务端按整数毫秒裁剪1～30秒
 lingtu audio clone --file /absolute/path/voice.wav --name '我的声音' --start-ms 1000 --end-ms 21000 --dry-run --json
 # dry-run 不提交计费任务
@@ -211,11 +212,11 @@ lingtu audio status --operation <operation-id> --wait --json
 lingtu audio download --operation <operation-id> --format srt --output /absolute/path/subtitle.srt --json
 ```
 
-支持配音、参考音色克隆、音频/视频转文字，以及 TXT/SRT/VTT 导出。`audio clone` 去掉 `--dry-run` 后上传原录音并在服务端裁剪、保存免费参考音色（MP3/WAV/M4A，最大50 MiB、最长300秒）；不会生成配音。保存结果的 `voice.name` 可直接用于 `audio speak --voice`。克隆命令按阶段保存ID，显式 `audio clone --resume <operation-id>` 沿用原参数和保存键；上传/裁剪响应未知时停止重发。新接口已随 Audio 后端 `audio-voice-clone-20261118` 和 CLI `v0.1.0-preview.33` 发布。
+支持配音、参考音色克隆、音频/视频转文字，以及 TXT/SRT/VTT 导出。`audio clone` 去掉 `--dry-run` 后上传原录音并在服务端裁剪、保存免费参考音色（MP3/WAV/M4A，最大50 MiB、最长300秒）；不会生成配音。保存结果的 `voice.name` 可直接用于 `audio speak --voice`。克隆命令按阶段保存ID，显式 `audio clone --resume <operation-id>` 沿用原参数和保存键；上传/裁剪响应未知时停止重发。
 
 配音和转写命令去掉 `--dry-run` 会提交计费任务；提交前保存原参数、幂等键和素材 SHA-256。响应不明确时仅显式使用 `audio speak/transcribe --resume <operation-id>` 恢复原操作，素材变化拒绝恢复。无本地操作记录时可通过 `--kind speak|transcribe --id <任务ID>` 查询。
 
-只有 `succeeded` 且 `settled` 的结果可用；`needs_review` 和未知状态停止等待，本地超时不表示服务端失败。音频支持 MP3/WAV/OGG，最大 50 MiB、5 小时；视频提取首条音轨后检查，不自动截短或拆分。长文配音也不自动拆单；服务没有调用方硬预算参数。完整说明见 [声音大师 Skill](skills/lingtu-audio/SKILL.md)。
+只有 `succeeded` 且 `settled` 的结果可用；`needs_review` 和未知状态停止等待，本地超时不表示服务端失败。音频支持 MP3/WAV/OGG，最大 50 MiB、5 小时；视频提取首条音轨后检查，不自动截短或拆分。长文配音也不自动拆单；配音提交前会核对预计费用和预占上限。完整说明见 [配音生成 Skill](skills/lingtu-audio/SKILL.md)。
 
 ## 环境与凭据
 
@@ -233,7 +234,6 @@ lingtu auth status --env development --system create --json
 | --- | --- |
 | `create` | `LINGTU_CLI_KEY` |
 | `lingtuai` | `LINGTUAI_KEY` |
-| `audio` | `LINGTU_AUDIO_KEY` |
 
 环境变量优先于操作系统凭证库。非生产使用 `LINGTU_<ENV>_<SYSTEM>_API_KEY`，大写并将连字符替换为下划线，例如 `LINGTU_DEVELOPMENT_AUDIO_API_KEY`，不继承生产变量。旧 `LINGTU_API_KEY` 已停用。
 

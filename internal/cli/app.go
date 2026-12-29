@@ -137,6 +137,9 @@ func (a *App) Root() *cobra.Command {
 	root.PersistentFlags().StringVar(&a.System, "system", "", "明确选择后端系统")
 	root.PersistentFlags().DurationVar(&a.Timeout, "request-timeout", a.Timeout, "单次 API 请求超时")
 	root.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
+		if a.System == "audio" && cmd.CommandPath() != "lingtu auth logout" {
+			return core.Invalid("配音已并入灵途创作，请使用 lingtu login --system create。清理旧凭据请执行 lingtu auth logout --system audio")
+		}
 		if a.System == "idea" {
 			return core.Invalid("旧系统标识 idea 已移除，请使用 create")
 		}

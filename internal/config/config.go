@@ -122,6 +122,7 @@ func Resolve(c Config, env, system string) (System, error) {
 	if s.Origin == "" && env == "production" && system == "lingtuai" {
 		s.Origin = "https://api.ailingtu.com"
 	}
+	// Retain the old credential namespace solely for auth logout.
 	if s.Origin == "" && env == "production" && system == "audio" {
 		s.Origin = "https://audio.ailingtu.cn"
 	}

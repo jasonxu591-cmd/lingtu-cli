@@ -17,23 +17,25 @@ import (
 )
 
 type Operation struct {
-	Schema      int               `json:"schema"`
-	ID          string            `json:"operation"`
-	Environment string            `json:"environment"`
-	Origin      string            `json:"origin"`
-	Kind        string            `json:"kind"`
-	Key         string            `json:"idempotency_key"`
-	Input       api.Input         `json:"input"`
-	Source      string            `json:"source,omitempty"`
-	SourceHash  string            `json:"source_hash,omitempty"`
-	Upload      string            `json:"upload,omitempty"`
-	UploadHash  string            `json:"upload_hash,omitempty"`
-	JobID       string            `json:"job_id,omitempty"`
-	State       string            `json:"state"`
-	Clone       *api.CloneInput   `json:"clone,omitempty"`
-	VoiceUpload *api.VoiceUpload  `json:"voice_upload,omitempty"`
-	VoiceClip   *api.VoiceClip    `json:"voice_clip,omitempty"`
-	Voice       *api.PrivateVoice `json:"voice,omitempty"`
+	Maximum      float64           `json:"maximum,omitempty"`
+	Organization string            `json:"organization,omitempty"`
+	Schema       int               `json:"schema"`
+	ID           string            `json:"operation"`
+	Environment  string            `json:"environment"`
+	Origin       string            `json:"origin"`
+	Kind         string            `json:"kind"`
+	Key          string            `json:"idempotency_key"`
+	Input        api.Input         `json:"input"`
+	Source       string            `json:"source,omitempty"`
+	SourceHash   string            `json:"source_hash,omitempty"`
+	Upload       string            `json:"upload,omitempty"`
+	UploadHash   string            `json:"upload_hash,omitempty"`
+	JobID        string            `json:"job_id,omitempty"`
+	State        string            `json:"state"`
+	Clone        *api.CloneInput   `json:"clone,omitempty"`
+	VoiceUpload  *api.VoiceUpload  `json:"voice_upload,omitempty"`
+	VoiceClip    *api.VoiceClip    `json:"voice_clip,omitempty"`
+	Voice        *api.PrivateVoice `json:"voice,omitempty"`
 }
 
 var operationID = regexp.MustCompile(`^[a-f0-9]{32}$`)

@@ -9,7 +9,7 @@ import (
 	"unicode"
 
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
-	audioapi "github.com/jasonxu591-cmd/lingtu-cli/internal/systems/audio"
+
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/lingtuai"
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/systems/link2"
 )
@@ -49,7 +49,7 @@ func (a *App) productOverview(ctx context.Context) []productOverview {
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	systems := []string{"lingtuai", "create", "audio", "link2"}
+	systems := []string{"lingtuai", "create", "link2"}
 	rows := make([]productOverview, len(systems))
 	var wg sync.WaitGroup
 	for i, system := range systems {
@@ -63,8 +63,7 @@ func (a *App) productOverview(ctx context.Context) []productOverview {
 				rows[index] = view.aiOverview(ctx)
 			case "create":
 				rows[index] = view.createOverview(ctx)
-			case "audio":
-				rows[index] = view.audioOverview(ctx)
+
 			case "link2":
 				rows[index] = view.link2Overview(ctx)
 			}
@@ -74,7 +73,7 @@ func (a *App) productOverview(ctx context.Context) []productOverview {
 	return rows
 }
 func overviewFailure(system string, local bool, err error) productOverview {
-	label := map[string]string{"lingtuai": "灵途 AI", "create": "灵途创作", "audio": "声音大师", "link2": "灵途 AI 导航"}[system]
+	label := map[string]string{"lingtuai": "灵途 AI", "create": "灵途创作", "link2": "灵途 AI 导航"}[system]
 	state, message := "unavailable", "暂时无法确认（网络或服务异常）"
 	if local {
 		state, message = "unconfigured", "未登录或本机凭证不可用"
@@ -91,8 +90,7 @@ func overviewFailure(system string, local bool, err error) productOverview {
 		out.BillingSource = "site-points"
 	case "create":
 		out.BillingSource = "organization-wallet"
-	case "audio":
-		out.BillingSource = "account-center-personal-wallet"
+
 	}
 	out.text = fmt.Sprintf("%s账号：%s\n%s余额：未确认\n", label, message, label)
 	if system == "link2" {
@@ -154,26 +152,7 @@ func (a *App) aiOverview(ctx context.Context) productOverview {
 	}
 	return productOverview{System: "lingtuai", State: "verified", AccountName: info.Name, AccountID: info.ID, AccountIDSource: "lingtuai", BalanceState: "ready", Available: info.RemainingPoints, Unit: "点", BillingSource: "independent-points", text: fmt.Sprintf("灵途 AI账号：%q（灵途 AI ID %s）\n灵途 AI余额：%s 点（独立额度）\n", info.Name, info.ID, info.RemainingPoints)}
 }
-func (a *App) audioOverview(ctx context.Context) productOverview {
-	c, _, err := a.connection("audio", true)
-	if err != nil {
-		return overviewFailure("audio", true, err)
-	}
-	info, err := (audioapi.Client{API: c}).AccountSnapshot(ctx)
-	if err != nil {
-		return overviewFailure("audio", false, err)
-	}
-	out := productOverview{System: "audio", State: "verified", AccountName: info.Account.Name, AccountID: info.Account.Subject, AccountIDSource: "account-center", BalanceState: info.State, Unit: "算力", BillingSource: "account-center-personal-wallet"}
-	out.text = fmt.Sprintf("声音大师账号：%q（账号中心 ID %s）\n", out.AccountName, out.AccountID)
-	if info.State != "ready" {
-		out.text += "声音大师余额：未授权查询（账号中心个人钱包）\n"
-		return out
-	}
-	out.Available = info.AvailableCredits
-	out.Frozen = info.FrozenCredits
-	out.text += fmt.Sprintf("声音大师余额：可用算力：%s；冻结算力：%s（账号中心个人钱包）\n", out.Available, out.Frozen)
-	return out
-}
+
 func (a *App) createOverview(ctx context.Context) productOverview {
 	c, err := a.createClient(true)
 	if err != nil {
@@ -234,7 +213,7 @@ func (a *App) createOverview(ctx context.Context) productOverview {
 // Keep the home header independent of the number of connected products.
 func renderMenuSummary(rows []productOverview, environment string) string {
 	account, workspace := "未登录", "未选择工作区"
-	for _, system := range []string{"create", "audio", "lingtuai"} {
+	for _, system := range []string{"create", "lingtuai"} {
 		found := false
 		for _, row := range rows {
 			if row.System != system {

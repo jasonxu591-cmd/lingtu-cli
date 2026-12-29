@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,16 +19,18 @@ import (
 )
 
 func audioCapability() Capability {
-	return Capability{Name: "audio", System: "audio", Description: "声音大师：配音生成、参考音色克隆、音频及视频转文字", Operations: []string{"voices", "clone", "speak", "transcribe", "status", "download", "history"}, Command: func(a *App) *cobra.Command { return a.audioCommand() }}
+	return Capability{Name: "audio", System: "create", Description: "灵途创作：配音生成、参考音色克隆、音频及视频转文字", Operations: []string{"voices", "clone", "speak", "transcribe", "status", "download", "history"}, Command: func(a *App) *cobra.Command { return a.audioCommand() }}
 }
 func (a *App) audioCommand() *cobra.Command {
-	root := &cobra.Command{Use: "audio", Short: "声音大师：配音、参考音色克隆及文件转写"}
+	root := &cobra.Command{Use: "audio", Short: "灵途创作：配音、参考音色克隆及文件转写"}
+	root.PersistentFlags().StringVar(&a.CreateOrganization, "organization", "", "指定团队工作区 ID，省略时使用个人工作区")
 	var mine bool
 	voices := &cobra.Command{Use: "voices", Args: argsN(0), RunE: func(cmd *cobra.Command, args []string) error {
-		c, _, e := a.connection("audio", mine)
+		c, _, e := a.connection("create", true)
 		if e != nil {
 			return e
 		}
+		c.Organization = a.CreateOrganization
 		if mine {
 			voices, err := (api.Client{API: c}).MyVoices(cmd.Context())
 			if err != nil {
@@ -40,7 +44,7 @@ func (a *App) audioCommand() *cobra.Command {
 		}
 		return a.result(v)
 	}}
-	voices.Flags().BoolVar(&mine, "mine", false, "查询本人已保存的私有音色")
+	voices.Flags().BoolVar(&mine, "mine", false, "查询当前工作区已保存的参考音色")
 	root.AddCommand(voices, a.audioCloneCommand())
 	for _, kind := range []string{"speak", "transcribe"} {
 		root.AddCommand(a.audioSubmitCommand(kind))
@@ -49,11 +53,12 @@ func (a *App) audioCommand() *cobra.Command {
 	var wait bool
 	var timeout time.Duration
 	status := &cobra.Command{Use: "status", Args: argsN(0), Short: "查询原任务；等待超时不改变服务端状态", RunE: func(cmd *cobra.Command, args []string) error {
-		c, _, e := a.connection("audio", true)
+		c, _, e := a.connection("create", true)
 		if e != nil {
 			return e
 		}
-		k, j, e := audioTarget(operation, kind, id, a.Environment, c.Origin)
+		c.Organization = a.CreateOrganization
+		k, j, e := audioTarget(operation, kind, id, a.Environment, c)
 		if e != nil {
 			return e
 		}
@@ -126,11 +131,12 @@ func (a *App) audioCommand() *cobra.Command {
 		if output == "" {
 			return core.Invalid("须指定--output")
 		}
-		c, _, e := a.connection("audio", true)
+		c, _, e := a.connection("create", true)
 		if e != nil {
 			return e
 		}
-		k, j, e := audioTarget(dop, dk, di, a.Environment, c.Origin)
+		c.Organization = a.CreateOrganization
+		k, j, e := audioTarget(dop, dk, di, a.Environment, c)
 		if e != nil {
 			return e
 		}
@@ -168,10 +174,11 @@ func (a *App) audioCommand() *cobra.Command {
 	var hk string
 	var offset int
 	history := &cobra.Command{Use: "history", Args: argsN(0), RunE: func(cmd *cobra.Command, args []string) error {
-		c, _, e := a.connection("audio", true)
+		c, _, e := a.connection("create", true)
 		if e != nil {
 			return e
 		}
+		c.Organization = a.CreateOrganization
 		v, e := (api.Client{API: c}).History(cmd.Context(), hk, offset)
 		if e != nil {
 			return e
@@ -179,7 +186,7 @@ func (a *App) audioCommand() *cobra.Command {
 		return a.result(v)
 	}}
 	history.Flags().StringVar(&hk, "kind", "speak", "speak或transcribe")
-	history.Flags().IntVar(&offset, "offset", 0, "转写历史偏移，配音不分页")
+	history.Flags().IntVar(&offset, "offset", 0, "配音或转写历史偏移，使用上一页 next")
 	root.AddCommand(history)
 	return root
 }
@@ -188,15 +195,19 @@ func audioTargetFlags(cmd *cobra.Command, kind, id, op *string) {
 	cmd.Flags().StringVar(id, "id", "", "服务端原任务ID")
 	cmd.Flags().StringVar(op, "operation", "", "本地操作ID，与--kind/--id互斥")
 }
-func audioTarget(op, kind, id, env, origin string) (string, string, error) {
+func audioTarget(op, kind, id, env string, c *core.Client) (string, string, error) {
 	if op != "" {
 		if kind != "" || id != "" {
 			return "", "", core.Invalid("--operation不能与--kind/--id同时使用")
 		}
-		o, e := local.Load(op, env, origin)
+		o, e := local.Load(op, env, c.Origin)
 		if e != nil {
 			return "", "", e
 		}
+		if c.Organization != "" && c.Organization != o.Organization {
+			return "", "", core.Invalid("工作区与原操作不一致")
+		}
+		c.Organization = o.Organization
 		if o.JobID == "" {
 			return "", "", core.Fail("outcome_unknown", "尚未保存任务ID；使用原提交命令--resume恢复")
 		}
@@ -216,10 +227,11 @@ func (a *App) audioSubmitCommand(kind string) *cobra.Command {
 	var dry bool
 	cmd := &cobra.Command{Use: kind, Args: argsN(0), Short: map[string]string{"speak": "提交配音；生成前保存原请求及幂等键", "transcribe": "提交本地音频或视频转写；视频需ffmpeg"}[kind]}
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		c, _, e := a.connection("audio", !dry)
+		c, _, e := a.connection("create", !dry)
 		if e != nil {
 			return e
 		}
+		c.Organization = a.CreateOrganization
 		var o local.Operation
 		if resume != "" {
 			for _, f := range []string{"text", "text-file", "voice", "speech-rate", "file"} {
@@ -234,11 +246,16 @@ func (a *App) audioSubmitCommand(kind string) *cobra.Command {
 			if e != nil {
 				return e
 			}
+			if c.Organization != "" && c.Organization != o.Organization {
+				return core.Invalid("工作区与原操作不一致")
+			}
+			c.Organization = o.Organization
 			if o.Kind != kind {
 				return core.Invalid("操作类型与命令不一致")
 			}
 		} else {
 			o, e = local.New(a.Environment, c.Origin, kind)
+			o.Organization = c.Organization
 			if e != nil {
 				return e
 			}
@@ -289,6 +306,10 @@ func (a *App) audioSubmitCommand(kind string) *cobra.Command {
 		if e != nil {
 			return e
 		}
+		if c.Organization != "" && c.Organization != o.Organization {
+			return core.Invalid("工作区与原操作不一致")
+		}
+		c.Organization = o.Organization
 		if o.JobID != "" {
 			return a.result(map[string]any{"operation": o.ID, "kind": kind, "id": o.JobID, "submitted": false, "state": "accepted"})
 		}
@@ -297,13 +318,25 @@ func (a *App) audioSubmitCommand(kind string) *cobra.Command {
 				return e
 			}
 		}
+		if kind == "speak" && o.Maximum == 0 && o.State == "prepared" {
+			preview, err := (api.Client{API: c}).Preview(cmd.Context(), o.Input)
+			if err != nil {
+				return err
+			}
+			if a.JSON {
+				_ = json.NewEncoder(a.Err).Encode(map[string]any{"event": "billing_preview", "preview": preview})
+			} else {
+				fmt.Fprintf(a.Err, "工作区 %s · 可用 %s 算力 · 预计 %.1f，最多预占 %.1f 算力\n", preview.Organization, preview.Available, preview.Expected, preview.Maximum)
+			}
+			o.Maximum = preview.Maximum
+		}
 		o.State = "unknown"
 		if e = o.Save(); e != nil {
 			return e
 		}
 		var jobID string
 		if kind == "speak" {
-			jobID, e = (api.Client{API: c}).Speak(cmd.Context(), o.Input, o.Key)
+			jobID, e = (api.Client{API: c}).Speak(cmd.Context(), o.Input, o.Key, o.Maximum)
 		} else {
 			var b []byte
 			b, e = local.ReadUpload(o.Upload)

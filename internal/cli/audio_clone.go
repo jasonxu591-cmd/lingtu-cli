@@ -18,10 +18,11 @@ func (a *App) audioCloneCommand() *cobra.Command {
 	var dry bool
 	cmd := &cobra.Command{Use: "clone", Args: argsN(0), Short: "上传、裁剪并保存免费参考音色，不生成配音"}
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
-		c, _, err := a.connection("audio", !dry)
+		c, _, err := a.connection("create", !dry)
 		if err != nil {
 			return err
 		}
+		c.Organization = a.CreateOrganization
 		var o local.Operation
 		if resume != "" {
 			if dry {
@@ -36,6 +37,10 @@ func (a *App) audioCloneCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if c.Organization != "" && c.Organization != o.Organization {
+				return core.Invalid("工作区与原操作不一致")
+			}
+			c.Organization = o.Organization
 			if o.Kind != "clone" {
 				return core.Invalid("操作类型不是clone")
 			}
@@ -66,6 +71,7 @@ func (a *App) audioCloneCommand() *cobra.Command {
 				return a.result(map[string]any{"dry_run": true, "kind": "clone", "input": in, "file": abs, "origin": c.Origin, "submits": false, "server_audio_validation": false})
 			}
 			o, err = local.New(a.Environment, c.Origin, "clone")
+			o.Organization = c.Organization
 			if err != nil {
 				return err
 			}
@@ -87,6 +93,10 @@ func (a *App) audioCloneCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
+		if c.Organization != "" && c.Organization != o.Organization {
+			return core.Invalid("工作区与原操作不一致")
+		}
+		c.Organization = o.Organization
 		failure := func(e error) error {
 			ce := *core.Classify(e)
 			ce.OperationID = o.ID

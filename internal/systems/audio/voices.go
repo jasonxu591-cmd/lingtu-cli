@@ -56,15 +56,15 @@ func (c Client) MyVoices(ctx context.Context) ([]PrivateVoice, error) {
 	var out struct {
 		Voices []PrivateVoice `json:"voices"`
 	}
-	if e := c.API.JSON(ctx, "GET", "/api/my-voices", nil, &out); e != nil {
+	if e := c.API.JSON(ctx, "GET", "/api/audio/my-voices", nil, &out); e != nil {
 		return nil, e
 	}
 	if out.Voices == nil {
-		return nil, core.Fail("invalid_response", "本人音色列表缺失")
+		return nil, core.Fail("invalid_response", "工作区音色列表缺失")
 	}
 	for _, v := range out.Voices {
 		if !ValidPrivateVoice(v) {
-			return nil, core.Fail("invalid_response", "本人音色信息无效")
+			return nil, core.Fail("invalid_response", "工作区音色信息无效")
 		}
 	}
 	return out.Voices, nil
@@ -74,7 +74,7 @@ func ValidPrivateVoice(v PrivateVoice) bool {
 }
 func (c Client) UploadVoice(ctx context.Context, name string, data []byte) (VoiceUpload, error) {
 	var out VoiceUpload
-	e := c.API.MultipartAudio(ctx, "/api/voice-uploads", name, data, "", &out)
+	e := c.API.MultipartAudio(ctx, "/api/audio/voice-uploads", name, data, "", &out)
 	if e == nil && (!voiceObjectID.MatchString(out.ID) || !validVoiceDuration(out.Duration) || out.ExpiresAt == "") {
 		e = core.Fail("outcome_unknown", "上传响应无效；不会自动重复上传")
 	}
@@ -89,7 +89,7 @@ func (c Client) ClipVoice(ctx context.Context, id string, in CloneInput) (VoiceC
 		return out, core.Invalid("上传ID无效")
 	}
 	body := map[string]int{"start_ms": in.StartMS, "end_ms": in.EndMS}
-	e := c.API.JSON(ctx, "POST", "/api/voice-uploads/"+id+"/clips", body, &out)
+	e := c.API.JSON(ctx, "POST", "/api/audio/voice-uploads/"+id+"/clips", body, &out)
 	if e == nil && (!voiceObjectID.MatchString(out.ID) || !validVoiceDuration(out.Duration) || out.Duration > 30) {
 		e = core.Fail("outcome_unknown", "裁剪响应无效；不会自动重复裁剪")
 	}
@@ -110,7 +110,7 @@ func (c Client) CreateVoice(ctx context.Context, clip string, in CloneInput, key
 		Name        string `json:"name"`
 		Description string `json:"description,omitempty"`
 	}{clip, in.Name, in.Description}
-	e := c.API.JSONHeaders(ctx, "POST", "/api/my-voices", body, &out, map[string]string{"Idempotency-Key": key})
+	e := c.API.JSONHeaders(ctx, "POST", "/api/audio/my-voices", body, &out, map[string]string{"Idempotency-Key": key})
 	if e == nil && !ValidPrivateVoice(out.Voice) {
 		e = core.Fail("outcome_unknown", "保存音色响应无效；请使用原操作恢复")
 	}

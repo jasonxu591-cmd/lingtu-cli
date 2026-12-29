@@ -38,7 +38,7 @@ func (a *App) authCommand() *cobra.Command {
 			if a.System == "" {
 				a.System = "create"
 			}
-			if a.System != "create" && a.System != "lingtuai" && a.System != "audio" && a.System != "link2" {
+			if a.System != "create" && a.System != "lingtuai" && a.System != "link2" {
 				return core.Fail("unsupported", "该系统尚无身份检查接口")
 			}
 			data, err := a.verifyIdentity(cmd.Context())
@@ -53,7 +53,7 @@ func (a *App) authCommand() *cobra.Command {
 		}
 		return a.result(map[string]any{"configured": key != "", "source": source, "verified": false, "system": a.System, "environment": a.Environment, "origin": s.Origin})
 	}}
-	status.Flags().BoolVar(&verify, "verify", false, "通过只读身份接口验证凭证（支持灵途创作、灵途 AI、声音大师和灵途 AI 导航）")
+	status.Flags().BoolVar(&verify, "verify", false, "通过只读身份接口验证凭证（支持灵途创作、灵途 AI和灵途 AI 导航）")
 	logout := &cobra.Command{Use: "logout", Args: argsN(0), Short: "删除指定产品的本地凭证；环境变量和中心授权需分别撤销", RunE: func(cmd *cobra.Command, args []string) error {
 		s, err := a.authTarget()
 		if err != nil {
@@ -122,9 +122,6 @@ func (a *App) missingCredential(system string) *core.Error {
 	case "create":
 		err.Message = "尚未配置灵途创作凭证，请先完成网页登录授权"
 		err.Hint = "请执行：lingtu login --system create" + envFlag + "\n按网页提示登录并确认设备授权，完成后重试原命令。"
-	case "audio":
-		err.Message = "尚未授权灵途声音大师，请完成灵途造物统一网页登录"
-		err.Hint = "请执行：lingtu login --system audio" + envFlag + "\n在账号中心登录并确认声音大师设备授权，无需复制 Key 或另去声音大师网页登录。"
 	case "link2":
 		err.Message = "尚未完成灵途 AI 导航网页授权"
 		err.Hint = "请执行 lingtu login --system link2" + envFlag

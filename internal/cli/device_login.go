@@ -22,7 +22,7 @@ import (
 var deviceUserCode = regexp.MustCompile(`^[A-Z2-9]{4}-[A-Z2-9]{4}$`)
 var deviceSecret = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 
-var deviceSystems = []string{"create", "audio", "link2"}
+var deviceSystems = []string{"create", "link2"}
 
 func isDeviceSystem(system string) bool {
 	return slices.Contains(deviceSystems, system)
@@ -312,11 +312,9 @@ func (a *App) singleDeviceLoginResult(result deviceLoginResult) error {
 		out = map[string]any{"configured": true, "verified": false, "system": result.System}
 	default:
 		if compute, ok := out["compute"].(map[string]any); ok && compute["state"] == "authorization_required" {
-			message += "如需提取或生成图片，请在刚才的授权页单独开通算力使用权限。\n"
+			message += "如需提取、生成图片、配音或转写，请在刚才的授权页单独开通算力使用权限。\n"
 		}
-		if result.System == "audio" && out["spend_authorized"] == false {
-			message += "如需配音或转写，请在刚才的账号中心授权页单独开通声音大师算力使用权限。\n"
-		}
+
 	}
 	a.TextResult = &message
 	return a.result(out)

@@ -4,7 +4,7 @@ package audio
 import (
 	"context"
 	"encoding/json"
-	"net/http"
+	"math"
 	"net/url"
 	"strconv"
 	"strings"
@@ -76,31 +76,45 @@ func Validate(in Input) error {
 	}
 	return nil
 }
-func (c Client) Verify(ctx context.Context) (map[string]any, error) {
-	var out struct {
-		State string `json:"state"`
-	}
-	if e := c.API.JSON(ctx, http.MethodGet, "/api/credits/status", nil, &out); e != nil {
-		return nil, e
-	}
-	if out.State != "ready" && out.State != "needs-authorization" {
-		return nil, core.Fail("invalid_response", "Audio授权状态无效")
-	}
-	return map[string]any{"configured": true, "verified": true, "system": "audio", "account_linked": true, "spend_authorized": out.State == "ready", "credit_state": out.State}, nil
-}
 func (c Client) Voices(ctx context.Context) (json.RawMessage, error) {
 	var out json.RawMessage
-	e := c.API.JSON(ctx, "GET", "/api/voices", nil, &out)
+	e := c.API.JSON(ctx, "GET", "/api/audio/voices", nil, &out)
 	return out, e
 }
-func (c Client) Speak(ctx context.Context, in Input, key string) (string, error) {
+
+type Estimate struct {
+	Organization string  `json:"organizationId"`
+	Maximum      float64 `json:"maximum"`
+	Expected     float64 `json:"expected"`
+	Available    string  `json:"available"`
+}
+
+func (c Client) Preview(ctx context.Context, in Input) (Estimate, error) {
+	var out Estimate
+	if e := c.API.JSON(ctx, "POST", "/api/audio/tts/estimate", in, &out); e != nil {
+		return out, e
+	}
+	available, e := strconv.ParseFloat(out.Available, 64)
+	if e != nil || math.IsNaN(available) || math.IsInf(available, 0) || out.Organization == "" || c.API.Organization != "" && out.Organization != c.API.Organization || out.Expected <= 0 || out.Maximum < out.Expected {
+		return out, core.Fail("invalid_response", "无法核对配音工作区或预估费用")
+	}
+	if available < out.Maximum {
+		return out, core.Fail("insufficient_balance", "当前工作区可用算力不足")
+	}
+	return out, nil
+}
+func (c Client) Speak(ctx context.Context, in Input, key string, maximum ...float64) (string, error) {
 	if e := Validate(in); e != nil {
 		return "", e
 	}
 	var out struct {
 		ID string `json:"jobId"`
 	}
-	if e := c.API.JSONHeaders(ctx, "POST", "/api/tts/jobs", in, &out, map[string]string{"Idempotency-Key": key}); e != nil {
+	headers := map[string]string{"Idempotency-Key": key}
+	if len(maximum) > 0 {
+		headers["X-Audio-Max-Units"] = strconv.FormatInt(int64(math.Round(maximum[0]*10)), 10)
+	}
+	if e := c.API.JSONHeaders(ctx, "POST", "/api/audio/tts/jobs", in, &out, headers); e != nil {
 		return "", e
 	}
 	if out.ID == "" {
@@ -110,7 +124,7 @@ func (c Client) Speak(ctx context.Context, in Input, key string) (string, error)
 }
 func (c Client) Transcribe(ctx context.Context, name string, data []byte, key string) (string, error) {
 	var out Job
-	if e := c.API.MultipartAudio(ctx, "/api/recognition/jobs", name, data, key, &out); e != nil {
+	if e := c.API.MultipartAudio(ctx, "/api/audio/recognition/jobs", name, data, key, &out); e != nil {
 		return "", e
 	}
 	if out.ID == "" {
@@ -121,9 +135,9 @@ func (c Client) Transcribe(ctx context.Context, name string, data []byte, key st
 func Route(kind string) (string, error) {
 	switch kind {
 	case "speak":
-		return "/api/tts/jobs", nil
+		return "/api/audio/tts/jobs", nil
 	case "transcribe":
-		return "/api/recognition/jobs", nil
+		return "/api/audio/recognition/jobs", nil
 	}
 	return "", core.Invalid("kind须为speak或transcribe")
 }
@@ -155,13 +169,9 @@ func (c Client) History(ctx context.Context, kind string, offset int) (json.RawM
 		return nil, core.Invalid("offset须为0～100000")
 	}
 	if kind == "speak" {
-		if offset != 0 {
-			return nil, core.Invalid("配音历史仅最近50条，不支持分页")
-		}
-		path = "/api/tts/records"
-	} else {
-		path += "?offset=" + url.QueryEscape(strconv.Itoa(offset))
+		path = "/api/audio/tts/records"
 	}
+	path += "?offset=" + strconv.Itoa(offset)
 	var out map[string]json.RawMessage
 	e = c.API.JSON(ctx, "GET", path, nil, &out)
 	if e != nil {
@@ -179,12 +189,15 @@ func (c Client) History(ctx context.Context, kind string, offset int) (json.RawM
 		var state, billing string
 		_ = json.Unmarshal(record["state"], &state)
 		_ = json.Unmarshal(record["billingState"], &billing)
-		if (kind == "transcribe" || state != "" || billing != "") && (state != "succeeded" || billing != "settled") {
+		if state != "succeeded" || billing != "settled" {
 			delete(record, "subtitle")
 			delete(record, "audio_url")
 			delete(record, "url")
 		}
 	}
+	// The server mirrors the same page in records and jobs. Return only the filtered list.
+	delete(out, "records")
+	delete(out, "jobs")
 	out[field], _ = json.Marshal(records)
 	b, e := json.Marshal(out)
 	return b, e

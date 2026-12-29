@@ -1,30 +1,23 @@
 ---
 name: lingtu-audio
 metadata:
-  version: "0.1.2"
-description: 声音大师：使用公共或本人私有音色生成配音，将本地录音裁剪保存为参考音色，将音频或视频中的讲话转成文字，保存音频及 TXT/SRT/VTT 字幕。用于配音、克隆本人音色、查询本人音色和导出字幕。不用于私有音色改名删除、实时识别、实时翻译或直接解析平台链接。
+  version: "0.2.0"
+description: 灵途创作配音：使用公共或工作区参考音色生成配音，将本地录音裁剪保存为参考音色，将音频或视频中的讲话转成文字，保存音频及 TXT/SRT/VTT 字幕。用于配音、克隆本人音色、查询工作区音色和导出字幕。不用于私有音色改名删除、实时识别、实时翻译或直接解析平台链接。
 ---
 
-# 灵途声音大师
+# 灵途创作配音
 
 ## 准备
 
 使用本 Skill 的 `scripts/setup_cli.py --check --capability audio --require-command audio speak --json` 检查 CLI，复用返回的绝对路径。缺少兼容版本时使用同一工具的 --ensure；尚未公开所需能力时报告实际障碍，不反复安装。Windows 使用 py -3，PowerShell 带引号程序路径前加 `&`。
 
-本 Skill 仅通过 CLI 请求 Audio，不直接发 HTTP、不读取其他项目环境、网页 Cookie 或供应商密钥。下文 lingtu 指已确认的 CLI 路径。先执行 `lingtu auth status --system audio --json`；需要在线检查时追加 --verify，查询只读授权状态，不产生合成费用。
-
-首次绑定运行 `lingtu login --system audio`，由 CLI 发起设备授权并打开账号中心 `https://login.lingtuzaowu.com/account/cli/authorize`。也可运行 `lingtu login`，选择“灵途造物”，再选“灵途声音大师”。用户在账号中心登录并确认应用、设备与确认码；凭证自动保存，声音大师后端自动关联本地账号，无需复制 Key 或另去声音大师网页登录。已有有效绑定直接复用。
-
-统一登录不自动授权其他应用，也不自动开启算力扣费。身份验证成功但 spend_authorized=false 时，在刚才的账号中心授权页单独设置声音大师的算力使用权限；不能替用户勾选不限额、充值或调整额度。灵途 AI 的独立 Key 与灵途造物授权不混用。
-
-手动 Key 导入和 `--reuse-from create` 仅保留给用户明确选择的高级流程，不作为网页登录失败时的自动降级。已有环境变量优先于系统凭证库，失效时按 CLI 提示处理，不静默覆盖。旧版本缺少声音大师网页授权时先显式升级 CLI 与本 Skill；后端未开放时报告实际阻碍，不绕过 CLI。
-
+通过现有 CLI 的 audio 命令访问灵途创作。先执行 `lingtu auth status --system create --json`，未登录时运行 `lingtu login --system create`。新任务默认使用个人工作区。仅在明确指定团队时追加 `--organization <工作区ID>`，不要根据网页或本机已选工作区推断。恢复操作沿用保存的工作区。授权不足时停止，不切换钱包。用 `lingtu capabilities --json` 核实 audio 的 system 为 create。旧版需先升级，不复用旧授权。
 
 ## 配音
 
-用户给文案、语言或音色偏好后，调用 `lingtu audio voices --json` 选择真实公共音色 name。音色不明确时展示匹配候选供选择，不随意代用。本人私有音色使用 `lingtu audio voices --mine --json` 查询，准确使用返回的 `name`（pv_…），不能将数字 id 或昵称代替配音标识，不猜测标识。旧后端返回 SESSION_REQUIRED 时说明尚未开放接口，不改用 Cookie。
+用户给文案、语言或音色偏好后，调用 `lingtu audio voices --json` 选择真实公共音色 name。音色不明确时展示匹配候选供选择，不随意代用。工作区参考音色使用 `lingtu audio voices --mine --json` 查询，准确使用返回的 `name`（pv_…），不能将数字 id 或昵称代替配音标识，不猜测标识。
 
-保留原文案，不主动改写。语速整数 -50～100，默认0。用 `schema audio speak --json` 查参数；长文超限时提出分段并让用户确定内容，不自动拆成多笔计费任务。当前服务不支持调用方硬预算参数；用户设置最高费用时先停止提交，不能伪称可保证预算。
+保留原文案，不主动改写。语速整数 -50～100，默认0。用 `schema audio speak --json` 查参数；长文超限时提出分段并让用户确定内容，不自动拆成多笔计费任务。CLI 提交前会自动预估并限制预占金额，未提供自定义预算选项；用户设置最高费用时先停止提交，不能伪称可保证预算。
 
 ```sh
 lingtu audio speak --text '要朗读的完整文案' --voice REAL_VOICE_NAME --speech-rate 0 --dry-run --json
@@ -75,7 +68,7 @@ lingtu audio download --operation OP --format vtt --output /绝对路径/字幕.
 
 配音可保存音频及服务端提供的字幕；转写导出TXT/SRT/VTT，无音频下载结果。字幕缺失时如实说明，不编造时间戳。每次下载重新查询原任务以刷新链接，不重新生成；下载不携带业务Key。不覆盖已有文件。交付真实绝对路径，音频可在对话中播放，说明缺失字幕或尚未结算状态。
 
-历史用 `audio history --kind speak` 或 `--kind transcribe --offset 0`；配音最近50条不分页，转写按next偏移继续。无本地operation时可使用 --kind 与 --id 查询/下载，不按相似文案猜任务。
+历史用 `audio history --kind speak` 或 `--kind transcribe --offset 0`；配音和转写每页最多 50 条，按 next 偏移继续。无本地operation时可使用 --kind 与 --id 查询/下载，不按相似文案猜任务。
 
 接口边界及本地依赖见 [API说明](references/api.md)。本Skill随CLI签名分发，升级同时同步CLI和Skill；本地模拟通过不代表生产模型或计费验收完成。
 

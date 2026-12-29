@@ -18,13 +18,13 @@ func TestContractAndSettlement(t *testing.T) {
 			t.Error("missing auth")
 		}
 		switch r.URL.Path {
-		case "/api/tts/jobs":
+		case "/api/audio/tts/jobs":
 			if r.Header.Get("Idempotency-Key") != "original" {
 				t.Error("key changed")
 			}
 			w.WriteHeader(202)
 			fmt.Fprint(w, `{"jobId":"id"}`)
-		case "/api/recognition/jobs":
+		case "/api/audio/recognition/jobs":
 			if e := r.ParseMultipartForm(1 << 20); e != nil {
 				t.Error(e)
 			}
@@ -38,7 +38,7 @@ func TestContractAndSettlement(t *testing.T) {
 		}
 	}))
 	defer s.Close()
-	c := Client{API: core.NewClient(s.URL, "key", "Authorization", "audio", "test")}
+	c := Client{API: core.NewClient(s.URL, "key", "Authorization", "create", "test")}
 	ctx := context.Background()
 	if id, e := c.Speak(ctx, Input{Text: "hello", Voice: "real"}, "original"); e != nil || id != "id" {
 		t.Fatal(id, e)
@@ -65,7 +65,7 @@ func TestRedirectNoCredentialsEscape(t *testing.T) {
 	defer dest.Close()
 	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, dest.URL, 307) }))
 	defer source.Close()
-	c := Client{API: core.NewClient(source.URL, "secret", "Authorization", "audio", "test")}
+	c := Client{API: core.NewClient(source.URL, "secret", "Authorization", "create", "test")}
 	if _, e := c.Speak(context.Background(), Input{Text: "hello", Voice: "real"}, "key"); e == nil || escaped != 0 {
 		t.Fatal(e, escaped)
 	}
@@ -73,10 +73,10 @@ func TestRedirectNoCredentialsEscape(t *testing.T) {
 
 func TestHistoryDoesNotExposeUnsettledResults(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `{"jobs":[{"id":"j","state":"stored","billingState":"capturing","subtitle":{"text":"private"},"audio_url":"https://private.example"}],"next":null}`)
+		fmt.Fprint(w, `{"records":[{"url":"private"}],"jobs":[{"id":"j","state":"stored","billingState":"capturing","subtitle":{"text":"private"},"audio_url":"https://private.example"}],"next":null}`)
 	}))
 	defer s.Close()
-	c := Client{API: core.NewClient(s.URL, "key", "Authorization", "audio", "test")}
+	c := Client{API: core.NewClient(s.URL, "key", "Authorization", "create", "test")}
 	v, e := c.History(context.Background(), "transcribe", 0)
 	if e != nil || strings.Contains(string(v), "private") {
 		t.Fatal(string(v), e)

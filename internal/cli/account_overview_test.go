@@ -28,7 +28,7 @@ func TestProductOverviewKeepsAccountsKeysUnitsAndFailuresSeparate(t *testing.T) 
 		}
 		fmt.Fprint(w, `{"available":"88.8","frozen":"1.0"}`)
 	})
-	var aiFails, notAuthorized atomic.Bool
+	var aiFails atomic.Bool
 	ai := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" || r.URL.Path != "/v1/user/info" || r.Header.Get("x-api-key") != "independent-key" || r.Header.Get("Authorization") != "" {
 			t.Error("wrong AI identity", r.URL, r.Header)
@@ -41,16 +41,7 @@ func TestProductOverviewKeepsAccountsKeysUnitsAndFailuresSeparate(t *testing.T) 
 		fmt.Fprint(w, `{"code":0,"data":{"userId":22,"nickname":"AI B","remainPoint":19.75,"phone":"private-phone"}}`)
 	}))
 	defer ai.Close()
-	audio := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "GET" || r.URL.RequestURI() != "/api/credits/status?includeBalance=1" || r.Header.Get("Authorization") != "Bearer ltak_"+strings.Repeat("a", 43) || r.Header.Get("x-api-key") != "" || r.Header.Get("X-Organization-Id") != "" {
-			t.Error("wrong Audio identity", r.URL, r.Header)
-		}
-		if notAuthorized.Load() {
-			fmt.Fprint(w, `{"account":{"id":3,"subject":"33","name":"声音C"},"state":"needs-authorization","balance":null}`)
-			return
-		}
-		fmt.Fprint(w, `{"account":{"id":3,"subject":"33","name":"声音C","phone":"private-audio"},"state":"ready","balance":{"available":"124","frozen":"7"}}`)
-	}))
+	audio := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { t.Error("retired account queried") }))
 	defer audio.Close()
 	cfg, _ := config.Load()
 	cfg.Environments["testing"]["lingtuai"] = config.System{Origin: ai.URL}
@@ -66,11 +57,11 @@ func TestProductOverviewKeepsAccountsKeysUnitsAndFailuresSeparate(t *testing.T) 
 	a.Timeout = time.Second
 	a.System = "audio"
 	rows := a.productOverview(context.Background())
-	if rows[0].AccountID != "22" || rows[0].Available != "19.75" || rows[0].Unit != "点" || rows[1].AccountID != "11" || rows[1].Available != "88.8" || rows[2].AccountID != "33" || rows[2].Available != "12.4" || rows[2].Frozen != "0.7" {
+	if rows[0].AccountID != "22" || rows[0].Available != "19.75" || rows[0].Unit != "点" || rows[1].AccountID != "11" || rows[1].Available != "88.8" || len(rows) != 3 || rows[2].System != "link2" {
 		t.Fatal(rows)
 	}
 	text := renderOverview(rows)
-	for _, label := range []string{"AI B", "创作A", "声音C", "独立额度", "组织钱包", "账号中心个人钱包"} {
+	for _, label := range []string{"AI B", "创作A", "独立额度", "组织钱包"} {
 		if !strings.Contains(text, label) {
 			t.Fatal(text, label)
 		}
@@ -80,16 +71,11 @@ func TestProductOverviewKeepsAccountsKeysUnitsAndFailuresSeparate(t *testing.T) 
 	}
 	aiFails.Store(true)
 	rows = a.productOverview(context.Background())
-	if rows[0].Available != "" || rows[0].BalanceState != "unavailable" || rows[1].BalanceState != "ready" || rows[2].BalanceState != "ready" || strings.Contains(renderOverview(rows), "secret-ai") {
-		t.Fatal(rows)
-	}
-	notAuthorized.Store(true)
-	rows = a.productOverview(context.Background())
-	if rows[2].AccountID != "33" || rows[2].BalanceState != "needs-authorization" || rows[2].Available != "" || !strings.Contains(renderOverview(rows), "未授权查询") {
+	if rows[0].Available != "" || rows[0].BalanceState != "unavailable" || rows[1].BalanceState != "ready" || strings.Contains(renderOverview(rows), "secret-ai") {
 		t.Fatal(rows)
 	}
 	code, result, _, stderr := createInvoke(t, "balance", "--all", "--json")
-	if code != 0 || len(result["data"].(map[string]any)["products"].([]any)) != 4 || stderr != "" {
+	if code != 0 || len(result["data"].(map[string]any)["products"].([]any)) != 3 || stderr != "" {
 		t.Fatal(code, result, stderr)
 	}
 }

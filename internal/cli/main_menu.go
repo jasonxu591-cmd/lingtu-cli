@@ -193,7 +193,7 @@ func (a *App) balanceCommand() *cobra.Command {
 		}
 		return core.Fail("forbidden", "所选工作区已停用或你已无权访问，请运行 lingtu switch")
 	}}
-	cmd.Flags().BoolVar(&all, "all", false, "查看灵途 AI、灵途创作、声音大师和灵途 AI 导航的账号与余额")
+	cmd.Flags().BoolVar(&all, "all", false, "查看灵途 AI、灵途创作和灵途 AI 导航的账号与余额")
 	return cmd
 }
 
