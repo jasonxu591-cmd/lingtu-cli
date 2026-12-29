@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.75](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.75)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.76](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.76)。命令名为 `lingtu`。
 
 运行 `lingtu update` 升级后，在工作台「待交付」复制制作或改稿指令，使用商家冻结的本篇预算。也可直接[查看任务广场交付列表](docs/inspiration.md#任务广场与待交付)。
 
@@ -184,6 +184,9 @@ lingtu content video tasks download '<返回的ref>' --output /absolute/result.m
 
 ```sh
 lingtu publish api --help
+# 从 preview.76 起可查询达人授权状态和搜索开放合作商品
+lingtu publish api get-creator-account-authorize-status --params '{"state":"<STATE>"}' --json
+lingtu publish api search-open-collaboration-products --params '{"creatorId":"<CREATOR_ID>","titleKeywords":["Men"],"pageSize":20}' --confirm --json
 lingtu publish api get-spark-ads-authorization-status --help
 lingtu publish creators --platform tiktok_business --json
 lingtu schema publish preview --json
@@ -242,6 +245,14 @@ lingtu auth status --env development --system create --json
 凭证库条目绑定环境、系统和 origin，不降级到明文文件。`auth logout` 仅删除本地凭据，不清除环境变量或撤销远端授权。`LINGTU_CONFIG_DIR` 可覆盖配置和任务记录目录，必须使用绝对路径。
 
 ## Agent 与 Skills
+
+面向开发者的 OpenAPI Skill `lingtu-openapi-guide` 已发布到 [skills.sh](https://www.skills.sh/ailingtu/lingtu-skills/lingtu-openapi-guide)，可独立安装：
+
+```sh
+npx skills add ailingtu/lingtu-skills --skill lingtu-openapi-guide
+```
+
+它的说明见 [OpenAPI Skill 页面](https://ailingtu.com/openapi/skill)，公开源码在 [`packages/openapi-guide`](https://github.com/ailingtu/lingtu-skills/tree/main/packages/openapi-guide)。CLI 同时通过 `lingtu publish api` 提供当前 OpenAPI 1.16.0 的 54 个公开接口命令；其中 `GET /openapi/creatorAccount/authorizeStatus` 仅限 Business 版本会员使用。
 
 CLI 内嵌六个业务 Skill 和可选的 `lingtu-shared` 公共诊断 Skill：
 

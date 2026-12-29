@@ -217,6 +217,17 @@
       ],
       "summary": "Fetch a TikTok creator profile and recent posts"
     },
+    "get-creator-account-authorize-status": {
+      "fields": [
+        "state"
+      ],
+      "method": "GET",
+      "path": "/openapi/creatorAccount/authorizeStatus",
+      "required": [
+        "state"
+      ],
+      "summary": "Get creator authorization status by state"
+    },
     "get-creator-post": {
       "fields": [
         "postId"
@@ -361,6 +372,7 @@
     "list-creator-accounts": {
       "fields": [
         "authSource",
+        "onlyManaged",
         "pageNumber",
         "pageSize",
         "registerRegion",
@@ -608,6 +620,25 @@
       ],
       "summary": "Search affiliate orders"
     },
+    "search-open-collaboration-products": {
+      "fields": [
+        "category",
+        "commissionRateRange",
+        "creatorId",
+        "pageSize",
+        "pageToken",
+        "salesPriceRange",
+        "sortField",
+        "sortOrder",
+        "titleKeywords"
+      ],
+      "method": "POST",
+      "path": "/openapi/tiktokshop/creatorAccount/product/searchOpenCollaborationProducts",
+      "required": [
+        "creatorId"
+      ],
+      "summary": "Search open collaboration products"
+    },
     "search-seller-products": {
       "fields": [
         "categoryVersion",
@@ -790,7 +821,7 @@
       "summary": "Upload a TikTok Shop video cover"
     }
   },
-  "sha256": "540cbd1be85935d9de880085e6cb3ae5111bae85e917b965430f3318ca8c1aa5",
+  "sha256": "425369f6067fa72a36da2573acba648db53c7f7e57d0a96914c60990efbc745b",
   "source": "https://ailingtu.com/openapi.json",
-  "version": "1.14.0"
+  "version": "1.16.0"
 }

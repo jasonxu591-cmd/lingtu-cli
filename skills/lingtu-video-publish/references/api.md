@@ -18,6 +18,8 @@
 | `GET /openapi/tiktokshop/creatorAccount/product/listByShop` | 搜索店铺商品 |
 | `GET /openapi/tiktokshop/creatorAccount/product/listByShowcase` | 搜索橱窗商品 |
 
+其他公开接口（授权状态、评论、Spark Ads、店铺分析等）用 `lingtu publish api --help` 查看，目录由 OpenAPI 1.16.0 生成。`GET /openapi/creatorAccount/authorizeStatus`（参数 `state`）查询授权结果，仅限 Business 版本会员使用；授权地址响应包含 `state`。`POST /openapi/tiktokshop/creatorAccount/product/searchOpenCollaborationProducts` 按类目、佣金率、售价和标题关键词搜索开放合作商品，支持 `nextPageToken` 翻页。
+
 ---
 
 ## 达人账号管理
@@ -288,7 +290,7 @@ Windows 若使用本机 HTTP 代理，在启动 CLI 的 PowerShell 中设置 `$e
 
 ## 发布记录查询（2026-10-11 核对公开规范）
 
-当前基线为 OpenAPI 1.14.0。[官方接口规范](https://ailingtu.com/openapi.json)
+当前基线为 OpenAPI 1.16.0。[官方接口规范](https://ailingtu.com/openapi.json)
 
 `GET /openapi/creatorPost/pageList`，必填 `pageSize`（1～200）、`pageNumber`（从 1 起）。可选 `postId` 为灵途发布任务 ID；另支持 beginTime/endTime（毫秒）、status、creatorUsername、platform 等筛选。CLI 对每个保存的 postId 精确查询，读取 `data.list`。
 

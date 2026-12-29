@@ -20,7 +20,7 @@ import (
 func TestPublicAPICatalogCommands(t *testing.T) {
 	t.Setenv("LINGTU_CONFIG_DIR", t.TempDir())
 	t.Setenv("LINGTU_TESTING_LINGTUAI_API_KEY", "test-key")
-	if len(lingtuai.PublicOperations) != 52 {
+	if len(lingtuai.PublicOperations) != 54 {
 		t.Fatal("review the official catalog and update its coverage baseline")
 	}
 	file := filepath.Join(t.TempDir(), "photo.jpg")
