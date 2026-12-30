@@ -2,6 +2,7 @@ package audio
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 	"net/http"
@@ -101,6 +102,36 @@ func TestSpeechModelLimits(t *testing.T) {
 		err := Validate(Input{Voice: "real", Model: tc.model, Text: tc.text, SpeechRate: tc.rate})
 		if (err == nil) != tc.valid {
 			t.Errorf("model=%q bytes=%d rate=%d err=%v", tc.model, len(tc.text), tc.rate, err)
+		}
+	}
+}
+
+func TestChargedAmountUsesServerCredits(t *testing.T) {
+	const settled = `{"id":"id","state":"succeeded","billingState":"settled","chargedAmount":"10.8"}`
+	const pending = `{"id":"pending","state":"running","billingState":"holding","chargedAmount":"12.0"}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/id"):
+			fmt.Fprint(w, settled)
+		case strings.HasSuffix(r.URL.Path, "/pending"):
+			fmt.Fprint(w, pending)
+		default:
+			fmt.Fprintf(w, `{"records":[%s,%s],"jobs":[%s,%s],"next":null}`, settled, pending, settled, pending)
+		}
+	}))
+	defer server.Close()
+	c := Client{API: core.NewClient(server.URL, "key", "Authorization", "create", "test")}
+	for kind, field := range map[string]string{"speak": "records", "transcribe": "jobs"} {
+		for id, want := range map[string]string{"id": "10.8", "pending": ""} {
+			j, err := c.Get(context.Background(), kind, id)
+			if err != nil || j.ChargedAmount != want {
+				t.Fatal(kind, j, err)
+			}
+		}
+		raw, err := c.History(context.Background(), kind, 0)
+		var page map[string][]Job
+		if err != nil || json.Unmarshal(raw, &page) != nil || len(page[field]) != 2 || page[field][0].ChargedAmount != "10.8" || page[field][1].ChargedAmount != "" {
+			t.Fatal(kind, string(raw), err)
 		}
 	}
 }

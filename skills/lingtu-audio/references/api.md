@@ -28,6 +28,8 @@
 
 请求体不超过 64 KiB。旧操作未保存 model 时，恢复请求继续省略该字段。公共音色name不同于数字id；工作区私有音色通过 audio voices --mine 查询真实name。
 
+配音和转写的 `audio status`、`audio history` 在任务成功且结算完成后返回 `chargedAmount`，表示实扣算力。它是保留一位小数的字符串，例如 `"10.8"` 表示实扣 10.8 算力，直接使用即可。字段缺失时请勿按零扣费处理。旧接口若返回整数，请先核对工作区账单，不要自行猜测单位。
+
 执行状态与资金状态独立。仅succeeded+settled开放结果；needs_review停止自动恢复。配音返回临时url和可选subtitle；转写返回subtitle，不返回音频地址。subtitle.sentences中的start_time/end_time为毫秒，TXT/SRT/VTT由CLI本地导出。服务未提供任务取消或按幂等键 GET 查询。配音请求使用 X-Audio-Max-Units 限制预占，值为预估 maximum 的十倍取整，超过上限返回 409。
 
 转写服务校验文件摘要，内容冲突时拒绝重复请求。CLI持久化原参数/幂等键和素材SHA-256，恢复前核对，不自动重提。视频需本地ffmpeg，不打包或自动安装；短文件可直接上传音频格式，无需本地ffmpeg。服务器继续校验实际格式、50MiB和5小时时长。

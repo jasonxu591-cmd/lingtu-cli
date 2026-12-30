@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.77](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.77)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.78](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.78)。命令名为 `lingtu`。
 
 运行 `lingtu update` 升级后，在工作台「待交付」复制制作或改稿指令，使用商家冻结的本篇预算。也可直接[查看任务广场交付列表](docs/inspiration.md#任务广场与待交付)。
 
@@ -232,6 +232,8 @@ lingtu audio download --operation <operation-id> --format srt --output /absolute
 支持配音、参考音色克隆、音频/视频转文字，以及 TXT/SRT/VTT 导出。`audio clone` 去掉 `--dry-run` 后上传原录音并在服务端裁剪、保存免费参考音色（MP3/WAV/M4A，最大50 MiB、最长300秒）；不会生成配音。保存结果的 `voice.name` 可直接用于 `audio speak --voice`。克隆命令按阶段保存ID，显式 `audio clone --resume <operation-id>` 沿用原参数和保存键；上传/裁剪响应未知时停止重发。
 
 配音和转写命令去掉 `--dry-run` 会提交计费任务；提交前保存原参数、幂等键和素材 SHA-256。响应不明确时仅显式使用 `audio speak/transcribe --resume <operation-id>` 恢复原操作，素材变化拒绝恢复。无本地操作记录时可通过 `--kind speak|transcribe --id <任务ID>` 查询。
+
+配音和转写的 `audio status`、`audio history` 在任务成功且结算完成后返回 `chargedAmount`，表示实扣算力。它是保留一位小数的字符串，例如 `"10.8"` 表示实扣 10.8 算力，直接使用即可。字段缺失时请勿按零扣费处理。旧接口若返回整数，请先核对工作区账单，不要自行猜测单位。
 
 只有 `succeeded` 且 `settled` 的结果可用；`needs_review` 和未知状态停止等待，本地超时不表示服务端失败。音频支持 MP3/WAV/OGG，最大 50 MiB、5 小时；视频提取首条音轨后检查，不自动截短或拆分。长文配音也不自动拆单；配音提交前会核对预计费用和预占上限。完整说明见 [配音生成 Skill](skills/lingtu-audio/SKILL.md)。
 

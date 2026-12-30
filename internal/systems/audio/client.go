@@ -48,7 +48,7 @@ type Job struct {
 	Subtitle      *Subtitle `json:"subtitle,omitempty"`
 	Error         string    `json:"error,omitempty"`
 	ErrorCode     string    `json:"errorCode,omitempty"`
-	ChargedAmount string    `json:"chargedAmount,omitempty"`
+	ChargedAmount string    `json:"chargedAmount,omitempty"` // Already in public credits.
 }
 
 func (j Job) Ready() bool { return j.State == "succeeded" && j.BillingState == "settled" }
@@ -178,6 +178,7 @@ func (c Client) Get(ctx context.Context, kind, id string) (Job, error) {
 		e = core.Fail("invalid_response", "Audio任务响应缺少或不匹配状态/ID")
 	}
 	if !out.Ready() {
+		out.ChargedAmount = ""
 		out.URL = ""
 		out.Subtitle = nil
 	}
@@ -216,6 +217,7 @@ func (c Client) History(ctx context.Context, kind string, offset int) (json.RawM
 			delete(record, "subtitle")
 			delete(record, "audio_url")
 			delete(record, "url")
+			delete(record, "chargedAmount")
 		}
 	}
 	// The server mirrors the same page in records and jobs. Return only the filtered list.

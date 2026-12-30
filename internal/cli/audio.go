@@ -52,7 +52,7 @@ func (a *App) audioCommand() *cobra.Command {
 	var kind, id, operation string
 	var wait bool
 	var timeout time.Duration
-	status := &cobra.Command{Use: "status", Args: argsN(0), Short: "查询原任务；等待超时不改变服务端状态", RunE: func(cmd *cobra.Command, args []string) error {
+	status := &cobra.Command{Use: "status", Args: argsN(0), Short: "查询原任务，chargedAmount 为实扣算力，等待超时不改变服务端状态", RunE: func(cmd *cobra.Command, args []string) error {
 		c, _, e := a.connection("create", true)
 		if e != nil {
 			return e
@@ -173,7 +173,7 @@ func (a *App) audioCommand() *cobra.Command {
 	root.AddCommand(dl)
 	var hk string
 	var offset int
-	history := &cobra.Command{Use: "history", Args: argsN(0), RunE: func(cmd *cobra.Command, args []string) error {
+	history := &cobra.Command{Use: "history", Short: "查询配音或转写历史，chargedAmount 为实扣算力", Args: argsN(0), RunE: func(cmd *cobra.Command, args []string) error {
 		c, _, e := a.connection("create", true)
 		if e != nil {
 			return e
