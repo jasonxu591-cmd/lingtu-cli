@@ -1,5 +1,7 @@
 # 图片创作：灵途创作
 
+图片从 `items[].priced_combinations[]` 按规格读取 `priceCreditsPerImage`，单位为算力/张。默认单价对应当前工作区的 `memberPrices[plan]`，不再打折。
+
 来源固定 create / https://create.ailingtu.cn，使用 inspiration 命令，不使用 content image 或灵途 AI 图片偏好。业务请求统一走 Go CLI。
 
 ```sh

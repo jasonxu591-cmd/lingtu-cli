@@ -308,3 +308,28 @@ func TestCreationModelPriceTiers(t *testing.T) {
 		})
 	}
 }
+
+func TestCreationCatalogPreservesMemberRates(t *testing.T) {
+	const prices = `{"free":"10.0","basic":"9.5","growth":"9.0","pro":"8.5","elite":"8.0"}`
+	for _, tc := range []struct{ kind, key, specs, field string }{
+		{"images", "items", "priced_combinations", "priceCreditsPerImage"},
+		{"videos", "videos", "prices", "pricePerVideo"},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+				fmt.Fprintf(w, `{"plan":"growth",%q:[{%q:[{%q:"9.0","memberPrices":%s}]}]}`, tc.key, tc.specs, tc.field, prices)
+			})
+			code, out, _, stderr := createInvoke(t, "inspiration", tc.kind, "models", "--json")
+			if code != 0 {
+				t.Fatal(stderr)
+			}
+			data := out["data"].(map[string]any)
+			model := data[tc.key].([]any)[0].(map[string]any)
+			spec := model[tc.specs].([]any)[0].(map[string]any)
+			rates := spec["memberPrices"].(map[string]any)
+			if data["plan"] != "growth" || spec[tc.field] != "9.0" || len(rates) != 5 || rates["free"] != "10.0" || rates["growth"] != spec[tc.field] {
+				t.Fatal(data)
+			}
+		})
+	}
+}

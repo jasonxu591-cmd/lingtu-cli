@@ -1,7 +1,7 @@
 ---
 name: lingtu-content-create
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
 description: AI商品图和视频生成 by 灵途创作。整理商品页、实拍和已有商品素材，建立、补充或校订本地参考图库，按色款和用途选图。使用灵途创作生成商品图片、带货及 UGC 视频。图片和视频生成走 create，通过统一 Go CLI 调用，支持生图报错诊断和请求 ID 排查，不自动发布。
 ---
 
@@ -35,6 +35,10 @@ description: AI商品图和视频生成 by 灵途创作。整理商品页、实�
 ## 使用已有产品或角色
 
 用户指明产品或角色档案时，读取[档案选材](references/library.md)，在同一灵途创作工作区选取对应素材。
+
+## 工作区会员价
+
+图片和视频目录的 `plan` 是当前工作区的会员等级。规格默认单价已含会员折扣，直接使用，不再打折。`memberPrices` 保留 Free、Basic、Growth、Pro、Elite 五档价格。切换工作区后重新查询目录。旧版视频目录若默认单价与价表不同，按 `memberPrices[plan]` 核对。
 
 ## 图片创作
 

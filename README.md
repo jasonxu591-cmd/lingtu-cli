@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.78](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.78)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.79](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.79)。命令名为 `lingtu`。
 
 运行 `lingtu update` 升级后，在工作台「待交付」复制制作或改稿指令，使用商家冻结的本篇预算。也可直接[查看任务广场交付列表](docs/inspiration.md#任务广场与待交付)。
 
@@ -128,6 +128,19 @@ lingtu login --system create
 凭据不随地址迁移，状态命令会提示旧地址。
 
 ## 使用示例
+
+### 灵途创作模型价格
+
+```sh
+lingtu inspiration images models --json
+lingtu inspiration videos models --json
+```
+
+图片和视频目录的 `plan` 是当前工作区的会员等级。规格默认单价已含会员折扣，直接使用，不再打折。`memberPrices` 保留 Free、Basic、Growth、Pro、Elite 五档价格。切换工作区后重新查询目录。
+
+图片从 `items[].priced_combinations[]` 按规格读取 `priceCreditsPerImage`，单位为算力/张。
+
+视频从 `videos[].prices[]` 读取价格。按条计费时使用 `pricePerVideo`，按秒计费时使用 `pricePerSecond`。若提供 `durationPrices`，优先使用 `durationPrices[秒数][plan]` 的整条总价。参考视频单价为 `referencePricePerSecond`，完整参考价表见 `referenceMemberPrices`。
 
 ### 灵感发现与图片复刻
 

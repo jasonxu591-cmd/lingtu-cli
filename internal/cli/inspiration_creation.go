@@ -391,34 +391,39 @@ func (a *App) creationCommands(root *cobra.Command) {
 
 func (a *App) creationModelsCommand(kind string) *cobra.Command {
 	var tiers []string
-	cmd := &cobra.Command{Use: "models", Short: "查询模型与规格，默认返回全部档位", Args: argsN(0), RunE: func(cmd *cobra.Command, args []string) error {
-		var tier string
-		if len(tiers) > 1 {
-			return core.Invalid("--price-tier 只能指定一次")
-		}
-		if len(tiers) == 1 {
-			tier = tiers[0]
-			switch tier {
-			case "economy", "balanced", "quality":
-			default:
-				return core.Invalid("--price-tier 须为 economy、balanced 或 quality")
+	details := "图片按张读取 priceCreditsPerImage。"
+	if kind == "video" {
+		details = "视频按条读取 pricePerVideo，按秒读取 pricePerSecond。若有 durationPrices，优先按时长和 plan 读取总价。参考视频单价为 referencePricePerSecond。"
+	}
+	cmd := &cobra.Command{Use: "models", Short: "查询当前工作区会员价和完整会员价表，默认返回全部档位",
+		Long: "plan 表示工作区会员等级，默认单价已含会员折扣，memberPrices 保留全部会员价。" + details, Args: argsN(0), RunE: func(cmd *cobra.Command, args []string) error {
+			var tier string
+			if len(tiers) > 1 {
+				return core.Invalid("--price-tier 只能指定一次")
 			}
-		}
-		c, err := a.createClient(true)
-		if err != nil {
-			return err
-		}
-		var out json.RawMessage
-		if kind == "video" {
-			out, err = c.VideoModels(cmd.Context(), tier)
-		} else {
-			out, err = c.CreationModels(cmd.Context(), tier)
-		}
-		if err != nil {
-			return err
-		}
-		return a.result(out)
-	}}
+			if len(tiers) == 1 {
+				tier = tiers[0]
+				switch tier {
+				case "economy", "balanced", "quality":
+				default:
+					return core.Invalid("--price-tier 须为 economy、balanced 或 quality")
+				}
+			}
+			c, err := a.createClient(true)
+			if err != nil {
+				return err
+			}
+			var out json.RawMessage
+			if kind == "video" {
+				out, err = c.VideoModels(cmd.Context(), tier)
+			} else {
+				out, err = c.CreationModels(cmd.Context(), tier)
+			}
+			if err != nil {
+				return err
+			}
+			return a.result(out)
+		}}
 	cmd.Flags().StringArrayVar(&tiers, "price-tier", nil, "按规格筛选档位 `tier`，仅可指定一次，可选 economy（费用优先）、balanced（均衡）、quality（效果优先）")
 	return cmd
 }

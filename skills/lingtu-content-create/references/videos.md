@@ -1,5 +1,7 @@
 # 视频创作：灵途创作
 
+视频从 `videos[].prices[]` 读取价格。按条计费时使用 `pricePerVideo`，按秒计费时使用 `pricePerSecond`。若提供 `durationPrices`，优先使用 `durationPrices[秒数][plan]` 的整条总价。参考视频单价为 `referencePricePerSecond`，完整参考价表见 `referenceMemberPrices`。默认单价对应当前工作区的 `memberPrices[plan]`，不再打折。
+
 来源 create / https://create.ailingtu.cn。协议依据 [视频生成指南](https://create.ailingtu.cn/docs/video-generation.md) 与 [OpenAPI](https://create.ailingtu.cn/docs/openapi.json)。视频生成用 inspiration videos。
 
 ```sh
