@@ -66,7 +66,7 @@ func TestCreateVideoModelsUploadAndInvalidResult(t *testing.T) {
 		case "/api/organizations":
 			fmt.Fprint(w, `{"items":[{"id":"org-a","name":"Fixture","status":"active"}],"activeId":"org-a"}`)
 		case "/api/agent/creation/video-models":
-			fmt.Fprint(w, `{"videos":[{"model":"fixture"}]}`)
+			fmt.Fprint(w, `{"videos":[{"model":"fixture","displayName":"示例视频 惠享版"}]}`)
 		case "/api/agent/creation/video-media":
 			if r.URL.Query().Get("kind") != "audio" || r.Header.Get("X-Organization-Id") != "org-a" {
 				t.Error("wrong upload destination")
@@ -85,8 +85,13 @@ func TestCreateVideoModelsUploadAndInvalidResult(t *testing.T) {
 			fmt.Fprintf(w, `{"id":%q,"kind":"video","state":"completed","billingState":"captured","priceCredits":"12.0","result":{"images":["https://example.com/cover.jpg"]}}`, id)
 		}
 	})
-	if code, _, _, err := createInvoke(t, "inspiration", "videos", "models", "--json"); code != 0 {
+	if code, result, _, err := createInvoke(t, "inspiration", "videos", "models", "--json"); code != 0 {
 		t.Fatal(code, err)
+	} else {
+		entry := result["data"].(map[string]any)["videos"].([]any)[0].(map[string]any)
+		if entry["model"] != "fixture" || entry["displayName"] != "示例视频 惠享版" {
+			t.Fatal("video catalog lost model identity or display name", entry)
+		}
 	}
 	file := filepath.Join(t.TempDir(), "voice.mp3")
 	os.WriteFile(file, make([]byte, 11<<20), 0600)

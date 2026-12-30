@@ -222,7 +222,7 @@ func audioTarget(op, kind, id, env string, c *core.Client) (string, string, erro
 	return kind, id, nil
 }
 func (a *App) audioSubmitCommand(kind string) *cobra.Command {
-	var text, textFile, voice, file, resume string
+	var text, textFile, voice, model, file, resume string
 	var rate int
 	var dry bool
 	cmd := &cobra.Command{Use: kind, Args: argsN(0), Short: map[string]string{"speak": "提交配音；生成前保存原请求及幂等键", "transcribe": "提交本地音频或视频转写；视频需ffmpeg"}[kind]}
@@ -234,7 +234,7 @@ func (a *App) audioSubmitCommand(kind string) *cobra.Command {
 		c.Organization = a.CreateOrganization
 		var o local.Operation
 		if resume != "" {
-			for _, f := range []string{"text", "text-file", "voice", "speech-rate", "file"} {
+			for _, f := range []string{"text", "text-file", "voice", "model", "speech-rate", "file"} {
 				if cmd.Flags().Changed(f) {
 					return core.Invalid("恢复时不能传入新素材或参数")
 				}
@@ -268,14 +268,17 @@ func (a *App) audioSubmitCommand(kind string) *cobra.Command {
 					if e != nil {
 						return core.Invalid("无法读取文案文件")
 					}
-					b, e := readLimited(f, 32<<10)
+					b, e := readLimited(f, api.MaxRequestBytes)
 					f.Close()
 					if e != nil {
 						return e
 					}
 					text = string(b)
 				}
-				o.Input = api.Input{Text: strings.TrimSpace(text), Voice: voice, SpeechRate: rate}
+				if model == "" {
+					return core.Invalid("--model 不能为空")
+				}
+				o.Input = api.Input{Model: model, Text: strings.TrimSpace(text), Voice: voice, SpeechRate: rate}
 				if e = api.Validate(o.Input); e != nil {
 					return e
 				}
@@ -377,7 +380,8 @@ func (a *App) audioSubmitCommand(kind string) *cobra.Command {
 		cmd.Flags().StringVar(&text, "text", "", "配音文案")
 		cmd.Flags().StringVar(&textFile, "text-file", "", "UTF-8文案文件")
 		cmd.Flags().StringVar(&voice, "voice", "", "真实公共音色name或本人私有音色标识")
-		cmd.Flags().IntVar(&rate, "speech-rate", 0, "语速-50～100")
+		cmd.Flags().StringVar(&model, "model", api.DefaultModel, "配音模型 default（豆包配音 1.0）、doubao-audio-1.5（豆包配音 1.5）、qwen-audio-1.7（千问配音 1.7）")
+		cmd.Flags().IntVar(&rate, "speech-rate", 0, "语速 -50～100，千问配音 1.7 仅支持 0")
 	} else {
 		cmd.Flags().StringVar(&file, "file", "", "本地音频或视频")
 	}

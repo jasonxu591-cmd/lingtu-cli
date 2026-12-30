@@ -82,3 +82,25 @@ func TestHistoryDoesNotExposeUnsettledResults(t *testing.T) {
 		t.Fatal(string(v), e)
 	}
 }
+
+func TestSpeechModelLimits(t *testing.T) {
+	for _, tc := range []struct {
+		model, text string
+		rate        int
+		valid       bool
+	}{
+		{"", strings.Repeat("字", 2960), -50, true},
+		{"default", strings.Repeat("字", 2961), 0, false},
+		{Doubao15, strings.Repeat("😀", 9960), 100, true},
+		{Doubao15, strings.Repeat("字", 9961), 0, false},
+		{Qwen17, strings.Repeat("😀", 300), 0, true},
+		{Qwen17, strings.Repeat("😀", 300) + "字", 0, false},
+		{Qwen17, "你好", 1, false},
+		{"unknown", "你好", 0, false},
+	} {
+		err := Validate(Input{Voice: "real", Model: tc.model, Text: tc.text, SpeechRate: tc.rate})
+		if (err == nil) != tc.valid {
+			t.Errorf("model=%q bytes=%d rate=%d err=%v", tc.model, len(tc.text), tc.rate, err)
+		}
+	}
+}

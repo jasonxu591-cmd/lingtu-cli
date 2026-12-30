@@ -213,3 +213,44 @@ func TestDubbingUsesCreationWithExplicitTeamOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestAudioSpeakModels(t *testing.T) {
+	for _, model := range []string{"", "default", "doubao-audio-1.5", "qwen-audio-1.7"} {
+		want := model
+		if want == "" {
+			want = "default"
+		}
+		t.Run("model="+model, func(t *testing.T) {
+			var calls atomic.Int32
+			audioSetup(t, func(w http.ResponseWriter, r *http.Request) {
+				var body struct {
+					Model string `json:"model"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Model != want {
+					t.Errorf("model=%q want %q err=%v", body.Model, want, err)
+				}
+				calls.Add(1)
+				switch r.URL.Path {
+				case "/api/audio/tts/estimate":
+					fmt.Fprint(w, `{"organizationId":"personal","available":"100","expected":10,"maximum":12}`)
+				case "/api/audio/tts/jobs":
+					fmt.Fprint(w, `{"jobId":"job"}`)
+				default:
+					t.Error(r.URL.Path)
+				}
+			})
+			args := []string{"audio", "speak", "--voice", "real", "--text", "你好", "--json"}
+			if model != "" {
+				args = append(args, "--model", model)
+			}
+			code, v, _, stderr := createInvoke(t, args...)
+			if code != 0 || calls.Load() != 2 {
+				t.Fatal(stderr, calls.Load())
+			}
+			op := v["data"].(map[string]any)["operation"].(string)
+			if code, _, _, _ := createInvoke(t, "audio", "speak", "--resume", op, "--model", "default", "--json"); code == 0 {
+				t.Fatal("resume accepted model")
+			}
+		})
+	}
+}

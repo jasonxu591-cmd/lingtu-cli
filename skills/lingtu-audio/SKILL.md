@@ -1,7 +1,7 @@
 ---
 name: lingtu-audio
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 description: 灵途创作配音：使用公共或工作区参考音色生成配音，将本地录音裁剪保存为参考音色，将音频或视频中的讲话转成文字，保存音频及 TXT/SRT/VTT 字幕。用于配音、克隆本人音色、查询工作区音色和导出字幕。不用于私有音色改名删除、实时识别、实时翻译或直接解析平台链接。
 ---
 
@@ -17,10 +17,24 @@ description: 灵途创作配音：使用公共或工作区参考音色生成配�
 
 用户给文案、语言或音色偏好后，调用 `lingtu audio voices --json` 选择真实公共音色 name。音色不明确时展示匹配候选供选择，不随意代用。工作区参考音色使用 `lingtu audio voices --mine --json` 查询，准确使用返回的 `name`（pv_…），不能将数字 id 或昵称代替配音标识，不猜测标识。
 
-保留原文案，不主动改写。语速整数 -50～100，默认0。用 `schema audio speak --json` 查参数；长文超限时提出分段并让用户确定内容，不自动拆成多笔计费任务。CLI 提交前会自动预估并限制预占金额，未提供自定义预算选项；用户设置最高费用时先停止提交，不能伪称可保证预算。
+省略 `--model` 时使用豆包配音 1.0。`--voice` 必填，用于选择音色。语速默认为 0。
+
+| 配音模型 | `--model` | 单次文案上限 | `--speech-rate` |
+| --- | --- | --- | --- |
+| 豆包配音 1.0 | `default` | 2960 个 Unicode 码点 | -50～100 的整数 |
+| 豆包配音 1.5 | `doubao-audio-1.5` | 9960 个 Unicode 码点 | -50～100 的整数 |
+| 千问配音 1.7 | `qwen-audio-1.7` | 600 个 UTF-16 单元 | 仅 0 |
+
+豆包配音 1.5 的参考音色需为 2～30 秒、最大 15 MB。千问配音 1.7 的参考音色需为 1～30 秒、最大 10 MB，生成结果不含字幕。参考音色由服务端校验。
+
+用 `lingtu schema audio speak --json` 检查参数。用户指定模型时，在本地检查和正式提交中使用同一 `--model`。旧版缺少此参数时提示升级，不要擅自换成默认模型。恢复任务时只传原操作 ID，沿用原模型。
+
+保留原文案，不主动改写。长文超限时提出分段并让用户确定内容，不自动拆成多笔计费任务。CLI 提交前会自动预估并限制预占金额，未提供自定义预算选项；用户设置最高费用时先停止提交，不能伪称可保证预算。
 
 ```sh
 lingtu audio speak --text '要朗读的完整文案' --voice REAL_VOICE_NAME --speech-rate 0 --dry-run --json
+lingtu audio speak --text '要朗读的文案' --voice REAL_VOICE_NAME --model doubao-audio-1.5 --dry-run --json
+lingtu audio speak --text '要朗读的文案' --voice REAL_VOICE_NAME --model qwen-audio-1.7 --dry-run --json
 lingtu audio speak --text '要朗读的完整文案' --voice REAL_VOICE_NAME --speech-rate 0 --json
 ```
 

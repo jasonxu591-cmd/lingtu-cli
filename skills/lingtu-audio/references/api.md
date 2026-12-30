@@ -10,12 +10,23 @@
 | 裁剪参考片段 | POST /api/audio/voice-uploads/:id/clips，JSON start_ms/end_ms，返回id/duration；无幂等恢复 |
 | 保存参考音色 | POST /api/audio/my-voices，JSON clip_id/name/description?，Idempotency-Key，返回voice；同键同内容恢复，冲突409，删除后拒绝重放 |
 | 工作区算力授权检查 | GET /api/audio/credits/status，state=ready或needs-authorization |
-| 配音 | POST /api/audio/tts/jobs，JSON text/voice/speech_rate，Idempotency-Key，返回jobId |
+| 配音预估 | POST /api/audio/tts/estimate，JSON text/voice/model/speech_rate，返回 expected 和 maximum |
+| 配音 | POST /api/audio/tts/jobs，与预估使用相同参数，Idempotency-Key，返回jobId |
 | 配音查询/历史 | GET /api/audio/tts/jobs/:id；GET /api/audio/tts/records?offset=0，返回 records/next，每页 50 条 |
 | 文件转写 | POST /api/audio/recognition/jobs，multipart单个audio文件，Idempotency-Key，返回id |
 | 转写查询/历史 | GET /api/audio/recognition/jobs/:id；GET /api/audio/recognition/jobs?offset=0，返回jobs/next，每页50条 |
 
-文字长度按Unicode码点限制（当前2960，随公开服务合同校验），请求不超过32KiB，语速-50～100。无音色默认值、不传供应商参数。公共音色name不同于数字id；工作区私有音色通过 audio voices --mine 查询真实name。
+省略 `--model` 时使用豆包配音 1.0。`--voice` 必填，用于选择音色。语速默认为 0。
+
+| 配音模型 | `--model` | 单次文案上限 | `--speech-rate` |
+| --- | --- | --- | --- |
+| 豆包配音 1.0 | `default` | 2960 个 Unicode 码点 | -50～100 的整数 |
+| 豆包配音 1.5 | `doubao-audio-1.5` | 9960 个 Unicode 码点 | -50～100 的整数 |
+| 千问配音 1.7 | `qwen-audio-1.7` | 600 个 UTF-16 单元 | 仅 0 |
+
+豆包配音 1.5 的参考音色需为 2～30 秒、最大 15 MB。千问配音 1.7 的参考音色需为 1～30 秒、最大 10 MB，生成结果不含字幕。参考音色由服务端校验。
+
+请求体不超过 64 KiB。旧操作未保存 model 时，恢复请求继续省略该字段。公共音色name不同于数字id；工作区私有音色通过 audio voices --mine 查询真实name。
 
 执行状态与资金状态独立。仅succeeded+settled开放结果；needs_review停止自动恢复。配音返回临时url和可选subtitle；转写返回subtitle，不返回音频地址。subtitle.sentences中的start_time/end_time为毫秒，TXT/SRT/VTT由CLI本地导出。服务未提供任务取消或按幂等键 GET 查询。配音请求使用 X-Audio-Max-Units 限制预占，值为预估 maximum 的十倍取整，超过上限返回 409。
 

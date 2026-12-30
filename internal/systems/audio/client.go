@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
@@ -15,11 +16,17 @@ import (
 
 const MaxFile = 50 << 20
 
-// Public contract: 3000 code points less the 39-code-point prompt prefix and separator.
-const TextLimit = 2960
+const (
+	DefaultModel    = "default"
+	Doubao15        = "doubao-audio-1.5"
+	Qwen17          = "qwen-audio-1.7"
+	TextLimit       = 2960
+	MaxRequestBytes = 64 << 10
+)
 
 type Client struct{ API *core.Client }
 type Input struct {
+	Model      string `json:"model,omitempty"`
 	Text       string `json:"text"`
 	Voice      string `json:"voice"`
 	SpeechRate int    `json:"speech_rate"`
@@ -63,16 +70,32 @@ func (j Job) Pending() bool {
 	return false
 }
 func Validate(in Input) error {
-	n := utf8.RuneCountInString(strings.TrimSpace(in.Text))
-	if !utf8.ValidString(in.Text) || n < 1 || n > TextLimit {
-		return core.Invalid("文案须为1～%d个Unicode码点；长文请先分段，不会自动创建多笔任务", TextLimit)
+	text := strings.TrimSpace(in.Text)
+	n, limit, unit := utf8.RuneCountInString(text), TextLimit, "Unicode 码点"
+	switch in.Model {
+	case "", DefaultModel: // Older saved operations omit model. Preserve their request body.
+	case Doubao15:
+		limit = 9960
+	case Qwen17:
+		if in.SpeechRate != 0 {
+			return core.Invalid("千问配音 1.7 仅支持 --speech-rate 0")
+		}
+		n, limit, unit = 0, 600, "UTF-16 单元"
+		for _, r := range text {
+			n += utf16.RuneLen(r)
+		}
+	default:
+		return core.Invalid("--model 仅支持 %s、%s、%s", DefaultModel, Doubao15, Qwen17)
+	}
+	if !utf8.ValidString(in.Text) || n < 1 || n > limit {
+		return core.Invalid("文案须为 1～%d 个%s，长文请先分段", limit, unit)
 	}
 	if in.Voice == "" || !utf8.ValidString(in.Voice) || utf8.RuneCountInString(in.Voice) > 100 || in.SpeechRate < -50 || in.SpeechRate > 100 {
 		return core.Invalid("须指定真实音色标识，语速为-50～100的整数")
 	}
 	b, _ := json.Marshal(in)
-	if len(b) > 32<<10 {
-		return core.Invalid("请求超过32 KiB")
+	if len(b) > MaxRequestBytes {
+		return core.Invalid("请求超过64 KiB")
 	}
 	return nil
 }

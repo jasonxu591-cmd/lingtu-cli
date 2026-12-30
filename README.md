@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.76](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.76)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.77](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.77)。命令名为 `lingtu`。
 
 运行 `lingtu update` 升级后，在工作台「待交付」复制制作或改稿指令，使用商家冻结的本篇预算。也可直接[查看任务广场交付列表](docs/inspiration.md#任务广场与待交付)。
 
@@ -209,11 +209,25 @@ lingtu audio voices --mine --json       # 当前工作区已保存的音色
 lingtu audio clone --file /absolute/path/voice.wav --name '我的声音' --start-ms 1000 --end-ms 21000 --dry-run --json
 # dry-run 不提交计费任务
 lingtu audio speak --text '要朗读的文案' --voice REAL_VOICE_NAME --dry-run --json
+lingtu audio speak --text '要朗读的文案' --voice REAL_VOICE_NAME --model doubao-audio-1.5 --dry-run --json
+lingtu audio speak --text '要朗读的文案' --voice REAL_VOICE_NAME --model qwen-audio-1.7 --dry-run --json
 lingtu audio transcribe --file /absolute/path/video.mp4 --dry-run --json
 # 提交后使用返回的 operation 恢复查询、等待和导出
 lingtu audio status --operation <operation-id> --wait --json
 lingtu audio download --operation <operation-id> --format srt --output /absolute/path/subtitle.srt --json
 ```
+
+省略 `--model` 时使用豆包配音 1.0。`--voice` 必填，用于选择音色。语速默认为 0。
+
+| 配音模型 | `--model` | 单次文案上限 | `--speech-rate` |
+| --- | --- | --- | --- |
+| 豆包配音 1.0 | `default` | 2960 个 Unicode 码点 | -50～100 的整数 |
+| 豆包配音 1.5 | `doubao-audio-1.5` | 9960 个 Unicode 码点 | -50～100 的整数 |
+| 千问配音 1.7 | `qwen-audio-1.7` | 600 个 UTF-16 单元 | 仅 0 |
+
+豆包配音 1.5 的参考音色需为 2～30 秒、最大 15 MB。千问配音 1.7 的参考音色需为 1～30 秒、最大 10 MB，生成结果不含字幕。参考音色由服务端校验。
+
+费用预估与提交使用相同模型。`--resume` 沿用原模型，不能同时传入 `--model`。
 
 支持配音、参考音色克隆、音频/视频转文字，以及 TXT/SRT/VTT 导出。`audio clone` 去掉 `--dry-run` 后上传原录音并在服务端裁剪、保存免费参考音色（MP3/WAV/M4A，最大50 MiB、最长300秒）；不会生成配音。保存结果的 `voice.name` 可直接用于 `audio speak --voice`。克隆命令按阶段保存ID，显式 `audio clone --resume <operation-id>` 沿用原参数和保存键；上传/裁剪响应未知时停止重发。
 
