@@ -70,7 +70,7 @@ lingtu inspiration tasks wait '<ref>' --request-timeout 5m --json
 lingtu inspiration tasks download '<图片任务ref>' --directory ./outputs --json
 ```
 
-图片和视频的 `models` 命令支持 `--price-tier`，可选 `economy`（费用优先）、`balanced`（均衡）或 `quality`（效果优先）。省略时返回全部档位。服务端按规格筛选，同一模型可能出现在多个档位。没有匹配规格时列表为空。提交任务时使用目录中的具体规格，不传 `priceTier`。
+图片和视频的 `models` 命令支持 `--price-tier`，可选 `economy`（经济档）、`balanced`（标准档）或 `quality`（旗舰档）。省略时返回全部档位。服务端按规格筛选，同一模型可能出现在多个档位。没有匹配规格时列表为空。提交任务时使用目录中的具体规格，不传 `priceTier`。
 
 IMAGE_CREDIT_CAP 由调用方按模型目录的规格、折后单价和张数计算。提取每次 10 算力。一次 POST /api/agent/creation/tasks 由服务端内部报价、预占共享算力，按实际交付结算，明确失败释放。任务引用绑定环境、系统、origin；本机索引先保存再请求。重复提交只查询原任务，超时/未知状态不换引用重做。等待每 15 秒查询，默认最多 30 分钟，超时不取消。
 
@@ -146,3 +146,41 @@ lingtu inspiration tasks submit '<ref>' --kind image --request-file /absolute/im
 自由投稿使用创作人自己的算力。正式制作和改稿请从「待交付」复制指令。订单命令只使用该篇的商家生成预算。预算不足即暂停，可向商家申请追加。若愿意补差额，请在网页「制作任务」逐张核对扣款工作区和上限并确认，CLI 不会代为确认。
 
 调用 `lingtu inspiration hall job OP --json` 时，通过标准输入提供 JSON，包含 id、accountId、version。先用 models 查询剩余预算和 options。generate 的 generation 对象包含选项中的 model、quality、resolution、size、maxCredits，以及 prompt、references 素材编号数组和唯一的 UUID v4 requestId。每次提交一张。超时只用 status 加顶层 requestId 查询原任务，完成后读取 image。ask 用 credits 和 text 指定追加金额及原因，批准后刷新任务版本。
+
+## Auto 视频选模
+
+用户指定 Auto 或要求按档位选模时，先运行 `lingtu schema inspiration videos routing preview --json` 检查支持情况。固定模型的普通请求仍可省略 `routingTier`，使用 `videos models` 查价。
+
+| 档位 | 图片和视频目录 --price-tier | 选模 --tier 与 routingTier | Auto model |
+| --- | --- | --- | --- |
+| 经济档 | economy | cost | smart-cost |
+| 标准档 | balanced | balanced | smart-balanced |
+| 旗舰档 | quality | performance | smart-performance |
+
+```sh
+lingtu inspiration videos routing models --json
+lingtu inspiration videos routing options --tier balanced --json
+lingtu inspiration videos routing preview --request-file video.json --json
+```
+
+只选择 `available=true` 且支持该档的模型。按同一规格行匹配模式、素材限制、分辨率、比例和 `duration.values` 中的固定正整数秒数。档内指定模型时用公开模型 ID 替代 smart-*，保留 routingTier。以下为标准档 video.json 示例，使用前核对实时规格。
+
+```json
+{"model":"smart-balanced","routingTier":"balanced","prompt":"海浪拍打礁石","resolution":"720P","ratio":"9:16","duration":5,"audio":true}
+```
+
+仅当 Auto 当前规格所有可用模型的 `audio_values` 都为空且接受默认声音时，同时传 `audio=true` 和 `useModelAudio=true`。其他情况省略 useModelAudio。指定静音传 `audio=false`，没有支持静音的规格就停止。
+
+选模预估使用独立 UUID 和零上限，不建任务、不预占。读取 `data.selected` 和已含会员折扣的 `data.priceCredits`，无需再加参考素材费用。用预估金额作提交上限，超出用户上限则停止。保留原 Auto input，另存正式 UUID，沿用 videos prepare 和 submit。切换工作区或修改参数后重新预估。预估不锁价，提交时服务端重算并锁定当次选中的模型。模型不可用时重新核对规格，提交结果未知时只查询原任务。
+
+## 视频扣费预览
+
+`lingtu inspiration videos prepare` 只在本地建档。`videos submit` 和 `tasks submit <ref> --kind video` 与图片生成一样，先用原 UUID、input、工作区和 `--max-credits` 调用 `POST /api/agent/creation/preview`。预览不冻结或扣费。工作区不匹配、响应无效、余额不足或超过上限时停止。校验通过后自动用同一请求体调用一次 `POST /api/agent/creation/tasks`。预览不锁价，提交时仍受原上限约束。
+
+普通输出显示工作区、可用算力和预计扣费。`--json` 模式下，stderr 写入以下事件，stdout 的 `data.task.billingPreview` 返回相同的预览数据。
+
+```json
+{"event":"billing_preview","data":{"organizationId":"space-01","organizationName":"示例团队","availableCredits":"80.0","estimatedCredits":"13.5"}}
+```
+
+`estimatedCredits` 已含会员折扣。`priceCredits` 为任务报价，成功结算后用 `chargedCredits` 核对实扣。收到 `VIDEO_BUDGET_INSUFFICIENT` 时读取 `required_max_credits`，不得自动提高上限。提交结果未知时仅查询原 ref。

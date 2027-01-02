@@ -115,9 +115,7 @@ func (a *App) ideaReferenceClient(r tasks.Reference) (*create.Client, error) {
 	return c, err
 }
 
-// Submit video with its explicit cap using the public single-POST contract.
-// Image and extraction previews validate the selected workspace and its balance.
-// The image server obtains a real-time quote and reserves that amount within the submitted cap.
+// Preview all creation requests in the selected workspace before the single task submission.
 func (a *App) submitIdeaCreation(ctx context.Context, c *create.Client, r *tasks.Reference, attempt *imageAttempt, body map[string]any) (create.CreationTask, error) {
 	attempt.Stage = "workspace"
 	if body["kind"] == "tiktok" {
@@ -141,11 +139,6 @@ func (a *App) submitIdeaCreation(ctx context.Context, c *create.Client, r *tasks
 		if err := tasks.Save(*r); err != nil {
 			return create.CreationTask{}, err
 		}
-	}
-	// The public video contract specifies one tasks POST, without a separate preview.
-	// Keep the caller's catalogue-derived cap; the server prices and reserves it.
-	if body["kind"] == "video" {
-		return c.Creation(ctx, "POST", "tasks", r.ID, body)
 	}
 	if body["kind"] == "image" {
 		attempt.Stage = "catalog"

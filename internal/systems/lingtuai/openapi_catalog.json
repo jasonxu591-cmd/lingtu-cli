@@ -48,12 +48,12 @@
         "platform",
         "scheduledAt",
         "scheduledTz",
-        "tiktok",
         "tiktokBusiness",
         "tiktokBusinessPhoto",
         "tiktokShop",
         "tiktokShopPhoto",
-        "title"
+        "title",
+        "youtube"
       ],
       "method": "POST",
       "path": "/openapi/creatorPost/create",
@@ -64,7 +64,7 @@
         "platform",
         "title"
       ],
-      "summary": "Create a creator publishing task"
+      "summary": "Create a TikTok publishing task"
     },
     "create-file-upload": {
       "fields": [
@@ -137,6 +137,13 @@
         "oauthRegion"
       ],
       "summary": "Create a TikTok Shop creator authorization URL"
+    },
+    "create-youtube-authorization-url": {
+      "fields": [],
+      "method": "GET",
+      "path": "/openapi/youtube/creatorAccount/authorizeUrl",
+      "required": [],
+      "summary": "Create a YouTube creator authorization URL"
     },
     "delete-spark-ads-authorization": {
       "fields": [
@@ -566,6 +573,29 @@
       ],
       "summary": "List creator showcase products"
     },
+    "list-youtube-regions": {
+      "fields": [
+        "language"
+      ],
+      "method": "GET",
+      "path": "/openapi/youtube/creatorAccount/regions",
+      "required": [],
+      "summary": "List YouTube content regions"
+    },
+    "list-youtube-video-categories": {
+      "fields": [
+        "creatorId",
+        "language",
+        "regionCode"
+      ],
+      "method": "GET",
+      "path": "/openapi/youtube/creatorAccount/videoCategories",
+      "required": [
+        "creatorId",
+        "regionCode"
+      ],
+      "summary": "List YouTube video categories"
+    },
     "move-tiktok-showcase-products-to-top": {
       "fields": [
         "creatorId",
@@ -821,7 +851,7 @@
       "summary": "Upload a TikTok Shop video cover"
     }
   },
-  "sha256": "425369f6067fa72a36da2573acba648db53c7f7e57d0a96914c60990efbc745b",
+  "sha256": "698ed0dd258afff241dd39dca88d5cdfa7d39132e2d57d4c8a06655503e03bc9",
   "source": "https://ailingtu.com/openapi.json",
-  "version": "1.16.0"
+  "version": "1.18.0"
 }

@@ -2,7 +2,7 @@
 
 面向人和 Agent 的统一命令行工具，提供灵感发现、商品图片与视频创作、TikTok 发布，以及配音和文件转写。使用 Go + Cobra 独立构建，通过 HTTP 接入业务系统，不依赖其他项目源码或数据库。
 
-官网当前签名分发的版本为 [v0.1.0-preview.79](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.79)。命令名为 `lingtu`。
+官网当前签名分发的版本为 [v0.1.0-preview.80](https://github.com/jasonxu591-cmd/lingtu-cli/releases/tag/v0.1.0-preview.80)。命令名为 `lingtu`。
 
 运行 `lingtu update` 升级后，在工作台「待交付」复制制作或改稿指令，使用商家冻结的本篇预算。也可直接[查看任务广场交付列表](docs/inspiration.md#任务广场与待交付)。
 
@@ -137,6 +137,10 @@ lingtu inspiration videos models --json
 ```
 
 图片和视频目录的 `plan` 是当前工作区的会员等级。规格默认单价已含会员折扣，直接使用，不再打折。`memberPrices` 保留 Free、Basic、Growth、Pro、Elite 五档价格。切换工作区后重新查询目录。
+
+经济档、标准档、旗舰档的 Auto 选模使用 `lingtu inspiration videos routing`。详见[查询规格和预估模型](docs/inspiration.md#auto-视频选模)。
+
+图片和视频的 `submit` 都会先预览扣费，核对工作区、余额和上限后自动提交一次。使用 `--json` 时，预览事件写入 stderr，提交结果中的 `data.task.billingPreview` 保留预计金额。详见[视频扣费预览](docs/inspiration.md#视频扣费预览)。
 
 图片从 `items[].priced_combinations[]` 按规格读取 `priceCreditsPerImage`，单位为算力/张。
 
@@ -281,7 +285,7 @@ lingtu auth status --env development --system create --json
 npx skills add ailingtu/lingtu-skills --skill lingtu-openapi-guide
 ```
 
-它的说明见 [OpenAPI Skill 页面](https://ailingtu.com/openapi/skill)，公开源码在 [`packages/openapi-guide`](https://github.com/ailingtu/lingtu-skills/tree/main/packages/openapi-guide)。CLI 同时通过 `lingtu publish api` 提供当前 OpenAPI 1.16.0 的 54 个公开接口命令；其中 `GET /openapi/creatorAccount/authorizeStatus` 仅限 Business 版本会员使用。
+它的说明见 [OpenAPI Skill 页面](https://ailingtu.com/openapi/skill)，公开源码在 [`packages/openapi-guide`](https://github.com/ailingtu/lingtu-skills/tree/main/packages/openapi-guide)。CLI 同时通过 `lingtu publish api` 提供当前 OpenAPI 1.18.0 的 57 个公开接口命令；其中 `GET /openapi/creatorAccount/authorizeStatus` 仅限 Business 版本会员使用。
 
 CLI 内嵌六个业务 Skill 和可选的 `lingtu-shared` 公共诊断 Skill：
 

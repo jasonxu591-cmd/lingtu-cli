@@ -57,7 +57,7 @@ func (a *App) creationPrepareCommand(kind string, local bool) *cobra.Command {
 		use = operation
 		n = 0
 	}
-	cmd := &cobra.Command{Use: use, Args: argsN(n), Short: "提交创作任务；prepare 仅本地建档，不联网、不扣算力", RunE: func(cmd *cobra.Command, args []string) (runErr error) {
+	cmd := &cobra.Command{Use: use, Args: argsN(n), Short: "submit 先预览扣费并检查余额和上限，再提交任务；prepare 仅本地建档，不联网、不扣算力", RunE: func(cmd *cobra.Command, args []string) (runErr error) {
 		if requestID == "" {
 			requestID = uuid()
 		}
@@ -187,7 +187,7 @@ func (a *App) creationPrepareCommand(kind string, local bool) *cobra.Command {
 	if kind == "image" {
 		cmd.Flags().StringVar(&resolution, "resolution", "1K", "图片分辨率；未显式传此参数时固定 1K，忽略 JSON 中其他分辨率；不支持则停止")
 	}
-	cmd.Flags().StringVar(&budget, "max-credits", "", "内部算力上限；默认图片每张30、提取每次10；不要求人工确认")
+	cmd.Flags().StringVar(&budget, "max-credits", "", "内部算力上限；视频必填，图片默认每张30、提取默认每次10")
 	return cmd
 }
 func (a *App) creationCommands(root *cobra.Command) {
@@ -216,7 +216,7 @@ func (a *App) creationCommands(root *cobra.Command) {
 	images.AddCommand(a.imageBatchCommands(), a.imageDiagnoseCommand())
 	taskRoot := &cobra.Command{Use: "tasks", Short: "创作任务；引用绑定原系统、环境与地址"}
 	var budget, requestFile, kind, resolution string
-	submit := &cobra.Command{Use: "submit <ref>", Args: argsN(1), Short: "直接提交已在本地建档的创作请求；无需报价或预算确认", RunE: func(cmd *cobra.Command, args []string) (runErr error) {
+	submit := &cobra.Command{Use: "submit <ref>", Args: argsN(1), Short: "预览扣费并核对余额和上限，再提交已建档的请求", RunE: func(cmd *cobra.Command, args []string) (runErr error) {
 		attempt := imageAttempt{Operation: "submit", Stage: "arguments"}
 		if kind == "image" {
 			if ref, decodeErr := tasks.Decode(args[0]); decodeErr == nil && ref.Environment == a.Environment && ref.System == "create" && ref.Capability == "inspiration" && create.ValidCreationID(ref.ID) {
@@ -424,6 +424,6 @@ func (a *App) creationModelsCommand(kind string) *cobra.Command {
 			}
 			return a.result(out)
 		}}
-	cmd.Flags().StringArrayVar(&tiers, "price-tier", nil, "按规格筛选档位 `tier`，仅可指定一次，可选 economy（费用优先）、balanced（均衡）、quality（效果优先）")
+	cmd.Flags().StringArrayVar(&tiers, "price-tier", nil, "按规格筛选档位 `tier`，仅可指定一次，可选 economy（经济档）、balanced（标准档）、quality（旗舰档）")
 	return cmd
 }

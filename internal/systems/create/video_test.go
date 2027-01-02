@@ -33,3 +33,30 @@ func TestVideoInputSchemaAndFrameModes(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestVideoRoutingInputs(t *testing.T) {
+	for _, tier := range []string{"cost", "balanced", "performance"} {
+		v := map[string]any{"model": "smart-" + tier, "routingTier": tier, "prompt": "demo", "resolution": "720P", "ratio": "9:16", "duration": float64(5), "audio": true, "useModelAudio": true}
+		if err := ValidateVideoInput(v); err != nil {
+			t.Fatal(err)
+		}
+		for key, value := range map[string]any{"routingTier": "quality", "duration": float64(-1), "useModelAudio": false, "audio": false, "model": "fixture"} {
+			old := v[key]
+			v[key] = value
+			if ValidateVideoInput(v) == nil {
+				t.Fatal(v)
+			}
+			v[key] = old
+		}
+		delete(v, "useModelAudio")
+		v["audio"] = false
+		v["model"] = "smart-unknown"
+		if ValidateVideoInput(v) == nil {
+			t.Fatal(v)
+		}
+		v["model"] = "fixture"
+		if err := ValidateVideoInput(v); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

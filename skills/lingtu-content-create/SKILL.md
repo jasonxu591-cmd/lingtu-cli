@@ -1,7 +1,7 @@
 ---
 name: lingtu-content-create
 metadata:
-  version: "0.5.1"
+  version: "0.6.0"
 description: AI商品图和视频生成 by 灵途创作。整理商品页、实拍和已有商品素材，建立、补充或校订本地参考图库，按色款和用途选图。使用灵途创作生成商品图片、带货及 UGC 视频。图片和视频生成走 create，通过统一 Go CLI 调用，支持生图报错诊断和请求 ID 排查，不自动发布。
 ---
 
@@ -63,7 +63,7 @@ lingtu inspiration images diagnose '<原请求UUID>' --json
 
 ## 视频生成
 
-新视频生成读取 [视频流程与 CLI](references/videos.md)，通过 inspiration videos 获取实时模型、上传参考、持久化请求并单次提交。默认一个视频，模型、比例、时长、分辨率和素材能力按实时目录选择，不沿用旧来源的固定模型或本地偏好。内部填写算力上限，视频 completed 且有有效 result.videoUrl 即可下载交付，无需等待扣费。held 和 reconciliation_required 时不把预占金额当作实扣。未知结果查询原 ref，不跨来源重提。
+新视频生成读取 [视频流程与 CLI](references/videos.md)，通过 inspiration videos 获取实时模型、上传参考、持久化请求并单次提交。Auto 使用 videos routing 查询经济档、标准档或旗舰档的规格并预估，保留原 Auto 参数提交。默认一个视频，模型、比例、时长、分辨率和素材能力按实时目录选择，不沿用旧来源的固定模型或本地偏好。内部填写算力上限。submit 自动预览当前工作区会员价并检查余额和上限，预览失败即停止，不绕过。视频 completed 且有有效 result.videoUrl 即可下载交付，无需等待扣费。held 和 reconciliation_required 时不把预占金额当作实扣。未知结果查询原 ref，不跨来源重提。
 
 带货策划读 [电商视频流程](references/ecommerce-video-workflow.md)。Wan 模型的提示词可读 [提示词指导](references/wan-prompt-guide.md)，字段及素材能力始终以 create 目录为准。
 
