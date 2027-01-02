@@ -16,6 +16,24 @@ lingtu inspiration tasks wait '<ref>' --timeout 30m --json
 lingtu inspiration tasks download '<ref>' --directory /absolute/work/results --json
 ```
 
+## 按整条费用比价
+
+用户只看一种计费方式时，用以下命令筛选。第二条示例同时限制标准档。两个筛选参数都只用于查目录，按条版没有独立的 routingTier。
+
+```sh
+lingtu inspiration videos models --billing-basis per_video --json
+lingtu inspiration videos models --billing-basis per_second --price-tier balanced --json
+```
+
+用户要求省钱时，按以下顺序操作。
+
+1. 在当前工作区运行一次 `lingtu inspiration videos models --json`，保留同一份目录的两种报价。用户限定价格档位时加 `--price-tier`。用户指定 Auto 或分流模型时沿用下文预估流程，不擅自改为普通模型。只要求比价时不提交任务。
+2. 按用户指定的模型或版本、生成模式、比例、分辨率、时长、声音和实际参考素材筛选，检查 `durationOptions`、时长上下限和输入限制。不得为了降价缩短视频、降画质或删素材。按规格的 `billingBasis` 区分计费方式，字段省略时仅凭唯一存在的单价字段识别。跳过未知、冲突或缺价规格。
+3. 对同一条视频按当前 `plan` 计算总算力，使用十进制金额，不重复打折。按条取 `pricePerVideo` 一次。按秒有 `durationPrices` 时取 `durationPrices[秒数][plan]`，缺该项就跳过。以上两种均不另加参考费用。普通纯输出按秒价乘输出秒数。带参考视频时先核对适用的 `referenceTotals` 或参考费率和计费时长，参考音频按下文规则计入。无法确定整条价的规格不参与排名，不能拿秒价、自动时长 -1 或默认对比时长代替总价。
+4. 排除超过用户上限的候选，分别找出两种计费方式中满足条件的最低整条价，优先推荐总价较低的模型，列明模型、计费方式和每条算力。同价时优先用户偏好。仅一类有有效报价时说明比较范围，两类均没有时说明原因并停止。用户要求生成时只提交选中的一个模型，普通模型省略 `routingTier`，以选定整条报价作为 `--max-credits`。改参数或工作区后重新比价。
+
+例如，假设同规格按条 84.5 算力，按秒 9 算力且无额外费用。10 秒选按条（84.5 低于 90），5 秒选按秒（45 低于 84.5）。若 10 秒会员总价表给出 80，则选按秒。示例价格不能用于真实任务。
+
 ## Auto 视频选模
 
 用户指定 Auto 或要求按档位选模时，先运行 `lingtu schema inspiration videos routing preview --json` 检查支持情况。固定模型的普通请求仍可省略 `routingTier`，使用 `videos models` 查价。

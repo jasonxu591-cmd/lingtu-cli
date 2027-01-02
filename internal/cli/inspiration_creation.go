@@ -390,10 +390,10 @@ func (a *App) creationCommands(root *cobra.Command) {
 }
 
 func (a *App) creationModelsCommand(kind string) *cobra.Command {
-	var tiers []string
+	var tiers, bases []string
 	details := "图片按张读取 priceCreditsPerImage。"
 	if kind == "video" {
-		details = "视频按条读取 pricePerVideo，按秒读取 pricePerSecond。若有 durationPrices，优先按时长和 plan 读取总价。参考视频单价为 referencePricePerSecond。"
+		details = "--billing-basis 在本地按规格筛选，可与 --price-tier 组合。视频按条读取 pricePerVideo，按秒读取 pricePerSecond。若有 durationPrices，优先按时长和 plan 读取总价。参考视频单价为 referencePricePerSecond。"
 	}
 	cmd := &cobra.Command{Use: "models", Short: "查询当前工作区会员价和完整会员价表，默认返回全部档位",
 		Long: "plan 表示工作区会员等级，默认单价已含会员折扣，memberPrices 保留全部会员价。" + details, Args: argsN(0), RunE: func(cmd *cobra.Command, args []string) error {
@@ -409,13 +409,23 @@ func (a *App) creationModelsCommand(kind string) *cobra.Command {
 					return core.Invalid("--price-tier 须为 economy、balanced 或 quality")
 				}
 			}
+			var basis string
+			if len(bases) > 1 {
+				return core.Invalid("--billing-basis 只能指定一次")
+			}
+			if len(bases) == 1 {
+				basis = bases[0]
+				if basis != "per_video" && basis != "per_second" {
+					return core.Invalid("--billing-basis 须为 per_video 或 per_second")
+				}
+			}
 			c, err := a.createClient(true)
 			if err != nil {
 				return err
 			}
 			var out json.RawMessage
 			if kind == "video" {
-				out, err = c.VideoModels(cmd.Context(), tier)
+				out, err = c.VideoModels(cmd.Context(), tier, basis)
 			} else {
 				out, err = c.CreationModels(cmd.Context(), tier)
 			}
@@ -424,6 +434,9 @@ func (a *App) creationModelsCommand(kind string) *cobra.Command {
 			}
 			return a.result(out)
 		}}
+	if kind == "video" {
+		cmd.Flags().StringArrayVar(&bases, "billing-basis", nil, "按计费方式筛选 `basis`，仅可指定一次，可选 per_video（按条）或 per_second（按秒）")
+	}
 	cmd.Flags().StringArrayVar(&tiers, "price-tier", nil, "按规格筛选档位 `tier`，仅可指定一次，可选 economy（经济档）、balanced（标准档）、quality（旗舰档）")
 	return cmd
 }

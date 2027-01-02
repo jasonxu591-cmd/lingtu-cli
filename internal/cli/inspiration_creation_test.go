@@ -333,3 +333,55 @@ func TestCreationCatalogPreservesMemberRates(t *testing.T) {
 		})
 	}
 }
+
+func TestVideoBillingBasis(t *testing.T) {
+	_, calls := creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/agent/creation/video-models" || r.URL.RawQuery != "priceTier=balanced" {
+			t.Error(r.URL)
+		}
+		fmt.Fprint(w, `{"plan":"pro","comparisonDuration":10,"videos":[
+		{"model":"mixed","durationOptions":[5,10],"resolutions":["720P","1080P"],"prices":[
+		{"billingBasis":"per_video","resolution":"720P","pricePerVideo":"84.5","memberPrices":{"pro":"84.5"}},
+		{"resolution":"1080P","pricePerSecond":"10","durationPrices":{"10":{"pro":"92.5"}}}]},
+		{"model":"legacy","prices":[{"pricePerVideo":"88"}]},
+		{"model":"seconds","prices":[{"billingBasis":"per_second","pricePerSecond":"9.5"}]},
+		{"model":"unknown","prices":[{"billingBasis":"other","pricePerSecond":"3"},{"pricePerVideo":"1","pricePerSecond":"2"}]}]}`)
+	})
+	base := []string{"inspiration", "videos", "models", "--json", "--price-tier", "balanced"}
+	for _, tt := range []struct{ basis, model, size, key string }{
+		{"per_video", "legacy", "720P", "memberPrices"}, {"per_second", "seconds", "1080P", "durationPrices"},
+	} {
+		code, result, _, stderr := createInvoke(t, append(base, "--billing-basis", tt.basis)...)
+		if code != 0 {
+			t.Fatal(stderr)
+		}
+		data := result["data"].(map[string]any)
+		videos := data["videos"].([]any)
+		if len(videos) != 2 || videos[1].(map[string]any)["model"] != tt.model || data["plan"] != "pro" || data["comparisonDuration"] == nil {
+			t.Fatal(data)
+		}
+		m := videos[0].(map[string]any)
+		prices := m["prices"].([]any)
+		if len(prices) != 1 || prices[0].(map[string]any)[tt.key] == nil || fmt.Sprint(m["resolutions"]) != "["+tt.size+"]" || m["durationOptions"] == nil {
+			t.Fatal(m)
+		}
+	}
+	for _, flags := range [][]string{{"--billing-basis="}, {"--billing-basis", "video"}, {"--billing-basis", "per_video,per_second"}, {"--billing-basis", "per_video", "--billing-basis", "per_video"}} {
+		if code, _, _, _ := createInvoke(t, append(base, flags...)...); code != 2 {
+			t.Fatal(flags, code)
+		}
+	}
+	if code, _, _, _ := createInvoke(t, "inspiration", "images", "models", "--billing-basis", "per_video", "--json"); code == 0 || len(calls()) != 2 {
+		t.Fatal(code, calls())
+	}
+}
+
+func TestVideoBillingBasisNoMatch(t *testing.T) {
+	creationSetup(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"videos":[{"model":"seconds","prices":[{"pricePerSecond":"8"}]}]}`)
+	})
+	code, result, _, stderr := createInvoke(t, "inspiration", "videos", "models", "--billing-basis=per_video", "--json")
+	if code != 0 || len(result["data"].(map[string]any)["videos"].([]any)) != 0 {
+		t.Fatal(result, stderr)
+	}
+}

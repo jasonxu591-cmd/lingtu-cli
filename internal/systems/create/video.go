@@ -4,13 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/jasonxu591-cmd/lingtu-cli/internal/core"
 )
 
 // VideoModels returns the server catalogue; model-specific limits remain authoritative there.
-func (c *Client) VideoModels(ctx context.Context, tier string) (json.RawMessage, error) {
+func (c *Client) VideoModels(ctx context.Context, tier, basis string) (json.RawMessage, error) {
 	var out json.RawMessage
 	if err := c.HTTP.JSON(ctx, "GET", modelCatalogPath("video-models", tier), nil, &out); err != nil {
 		return nil, err
@@ -21,7 +22,66 @@ func (c *Client) VideoModels(ctx context.Context, tier string) (json.RawMessage,
 	if json.Unmarshal(out, &catalog) != nil || catalog.Videos == nil {
 		return nil, core.Fail("invalid_response", "视频模型目录无效")
 	}
-	return out, nil
+	if basis == "" {
+		return out, nil
+	}
+	return filterVideoPrices(out, catalog.Videos, basis)
+}
+
+// Keep unknown metadata and exact numeric values intact while narrowing each model.
+func filterVideoPrices(out json.RawMessage, videos []json.RawMessage, basis string) (json.RawMessage, error) {
+	type object = map[string]json.RawMessage
+	var catalog object
+	if err := json.Unmarshal(out, &catalog); err != nil {
+		return nil, err
+	}
+	matches := make([]object, 0, len(videos))
+	for _, raw := range videos {
+		var model object
+		var prices []json.RawMessage
+		if json.Unmarshal(raw, &model) != nil || json.Unmarshal(model["prices"], &prices) != nil || prices == nil {
+			return nil, core.Fail("invalid_response", "视频模型价格目录无效")
+		}
+		kept := prices[:0]
+		sizes := []string{}
+		for _, price := range prices {
+			var rate struct {
+				Basis      string `json:"billingBasis"`
+				Resolution string `json:"resolution"`
+				Second     string `json:"pricePerSecond"`
+				Video      string `json:"pricePerVideo"`
+			}
+			if json.Unmarshal(price, &rate) != nil {
+				return nil, core.Fail("invalid_response", "视频规格价格无效")
+			}
+			// Earlier catalogues omit billingBasis on per-second prices.
+			if rate.Basis == "" {
+				switch {
+				case rate.Second != "" && rate.Video == "":
+					rate.Basis = "per_second"
+				case rate.Video != "" && rate.Second == "":
+					rate.Basis = "per_video"
+				}
+			}
+			if rate.Basis != basis {
+				continue
+			}
+			kept = append(kept, price)
+			if rate.Resolution != "" && !slices.Contains(sizes, rate.Resolution) {
+				sizes = append(sizes, rate.Resolution)
+			}
+		}
+		if len(kept) == 0 {
+			continue
+		}
+		model["prices"], _ = json.Marshal(kept)
+		if _, ok := model["resolutions"]; ok {
+			model["resolutions"], _ = json.Marshal(sizes)
+		}
+		matches = append(matches, model)
+	}
+	catalog["videos"], _ = json.Marshal(matches)
+	return json.Marshal(catalog)
 }
 
 type VideoMedia struct {
